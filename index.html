@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux &amp; DevOps Çalışma Kitabı</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12160e">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Linux Kitap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0d08;
+  --panel:#12160e;
+  --panel2:#161b10;
+  --border:#262c1b;
+  --border2:#333a24;
+  --amber:#e3a94a;
+  --amber-soft:#a9863f;
+  --teal:#5fb8a6;
+  --teal-soft:#25453d;
+  --red:#d9705f;
+  --text:#eae6d8;
+  --text-dim:#9a9682;
+  --text-dim2:#6f6c5c;
+  --code-bg:#070805;
+  --mono:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans:'Inter', system-ui, -apple-system, sans-serif;
+  --hand:'Kalam', cursive;
+  --r:8px;
+}
+/* ---------- LIGHT THEME (default) ----------
+   Terminal/code elements (--panel2, --border2, --code-bg, --teal-soft, --amber-soft partial)
+   stay pinned to their dark values on purpose in BOTH themes — they represent an actual
+   terminal window, which should always read as a terminal regardless of page theme. */
+body.theme-light{
+  --bg:#f2efe2;
+  --panel:#ffffff;
+  --border:#e2dcc6;
+  --amber:#a8672a;
+  --amber-soft:#8a5c1f;
+  --teal:#276b5c;
+  --text:#2a2b21;
+  --text-dim:#69664f;
+  --text-dim2:#918d76;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);transition:background .2s, color .2s;}
+body{min-height:100vh;}
+
+/* subtle scanline / grain feel */
+body::before{
+  content:"";
+  position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse 1200px 800px at 15% -10%, rgba(227,169,74,0.05), transparent 60%),
+    radial-gradient(ellipse 1000px 700px at 100% 110%, rgba(95,184,166,0.05), transparent 60%);
+}
+
+.app{ position:relative; z-index:1; display:grid; grid-template-columns:320px 1fr; min-height:100vh; }
+
+/* ---------- SIDEBAR ---------- */
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  padding:22px 0 40px;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+}
+.sidebar::-webkit-scrollbar{width:8px;}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2); border-radius:8px;}
+
+.brand{ padding:0 20px 18px; border-bottom:1px solid var(--border); margin-bottom:6px;}
+.brand .prompt{ font-family:var(--mono); font-size:12px; color:var(--teal); opacity:.85;}
+.brand h1{
+  font-family:var(--mono); font-size:17px; font-weight:700; margin:6px 0 4px;
+  color:var(--text); letter-spacing:-0.02em; line-height:1.35;
+}
+.brand h1 .accent{color:var(--amber);}
+.brand p{ font-size:12px; color:var(--text-dim); margin:0; line-height:1.5;}
+
+.navgroup-label{
+  font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--text-dim2); padding:16px 20px 6px;
+}
+.navitem{
+  display:flex; align-items:center; gap:10px;
+  width:100%; text-align:left; background:none; border:none; cursor:pointer;
+  color:var(--text-dim); font-family:var(--mono); font-size:13px;
+  padding:8px 20px; border-left:2px solid transparent;
+  transition:background .12s, color .12s, border-color .12s;
+}
+.navitem .idx{ color:var(--text-dim2); font-size:11px; width:20px; flex-shrink:0;}
+.navitem .lbl-en{ color:inherit; font-weight:500;}
+.navitem .lbl-tr{ display:block; font-family:var(--sans); font-size:10.5px; color:var(--text-dim2); font-weight:400;}
+.navitem:hover{ background:rgba(227,169,74,0.06); color:var(--text);}
+.navitem.active{ background:rgba(227,169,74,0.1); border-left-color:var(--amber); color:var(--amber);}
+.navitem.active .lbl-tr{ color:var(--amber-soft);}
+.navitem.done .idx::after{ content:"✓"; color:var(--teal); margin-left:2px;}
+
+.progress-wrap{ padding:16px 20px 4px;}
+.progress-track{ height:5px; background:var(--border); border-radius:6px; overflow:hidden;}
+.progress-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--teal), var(--amber)); transition:width .3s;}
+.progress-text{ font-family:var(--mono); font-size:10.5px; color:var(--text-dim2); margin-top:6px;}
+
+/* ---------- MAIN CONTENT ---------- */
+.content{ padding:38px 48px 100px; max-width:920px;}
+.panel{ display:none; animation:fadein .25s ease;}
+.panel.active{ display:block;}
+@keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+.eyebrow{ font-family:var(--mono); font-size:12px; color:var(--teal); letter-spacing:.08em; text-transform:uppercase; margin-bottom:8px;}
+.h-en{ font-family:var(--mono); font-size:30px; font-weight:700; letter-spacing:-0.02em; margin:0 0 4px; color:var(--text);}
+.h-tr{ font-size:15px; color:var(--text-dim); margin:0 0 26px; font-weight:500;}
+.purpose{
+  border:1px solid var(--border); border-left:3px solid var(--amber);
+  background:var(--panel); padding:14px 18px; border-radius:0 var(--r) var(--r) 0; margin-bottom:32px;
+}
+.purpose .en{ margin:0 0 6px; font-size:14px; color:var(--text);}
+.purpose .tr{ margin:0; font-size:13.5px; color:var(--teal); }
+
+.topic{ margin-bottom:38px; padding-bottom:6px;}
+.topic h3{
+  font-family:var(--mono); font-size:18px; font-weight:600; color:var(--text);
+  display:flex; align-items:baseline; gap:10px; margin:0 0 10px; flex-wrap:wrap;
+  border-bottom:1px solid var(--border); padding-bottom:10px;
+}
+.topic h3 .tag{
+  font-size:10.5px; font-family:var(--mono); background:var(--teal-soft); color:var(--teal);
+  padding:2px 8px; border-radius:20px; letter-spacing:.04em;
+}
+.topic h3 .title-tr{ font-family:var(--sans); font-size:14px; font-weight:500; color:var(--text-dim);}
+
+p.en{ font-size:14.5px; line-height:1.65; color:var(--text); margin:0 0 8px;}
+p.tr{
+  font-size:14px; line-height:1.6; color:var(--teal); margin:0 0 14px;
+  padding:9px 14px; background:rgba(95,184,166,0.06); border-left:2px solid var(--teal-soft); border-radius:0 6px 6px 0;
+}
+p.tr .flag{ font-size:11px; color:var(--teal); opacity:.75; font-family:var(--mono); display:block; margin-bottom:2px; letter-spacing:.06em;}
+
+.term{ margin:10px 0 12px; border-radius:var(--r); overflow:hidden; border:1px solid var(--border2); background:var(--code-bg);}
+.term-bar{ display:flex; align-items:center; gap:6px; padding:8px 12px; background:var(--panel2); border-bottom:1px solid var(--border2);}
+.dot{ width:9px; height:9px; border-radius:50%; display:inline-block;}
+.dot.r{background:#e0605a;} .dot.y{background:#e3b34a;} .dot.g{background:#5fb87a;}
+.term-bar .badge{
+  margin-left:auto; font-family:var(--mono); font-size:10px; letter-spacing:.06em;
+  color:#161200; background:var(--amber); padding:3px 9px; border-radius:20px; font-weight:700;
+}
+.theme-toggle{
+  display:flex; align-items:center; gap:8px; width:100%; margin-top:14px;
+  background:none; border:1px solid var(--border2); border-radius:20px; cursor:pointer;
+  padding:6px 12px; font-family:var(--mono); font-size:11.5px; color:var(--text-dim);
+  transition:background .15s;
+}
+.theme-toggle:hover{ background:rgba(227,169,74,0.08); color:var(--text);}
+.theme-toggle .icon{ font-size:13px;}
+.notes-download{
+  display:flex; align-items:center; gap:8px; width:100%; margin-top:8px;
+  background:none; border:1px solid var(--border2); border-radius:20px; cursor:pointer;
+  padding:6px 12px; font-family:var(--mono); font-size:11.5px; color:var(--text-dim);
+}
+.notes-download:hover{ background:rgba(95,184,166,0.1); color:var(--teal);}
+.term pre{ margin:0; padding:14px 16px; font-family:var(--mono); font-size:13px; line-height:1.6; color:#d7e8c9; overflow-x:auto; white-space:pre;}
+.term pre .c{color:var(--text-dim2);} /* comment */
+.term pre .s{color:#e3c56a;} /* string/path */
+.term pre .k{color:#7fb3e0;} /* keyword/flag */
+
+.outbox{ margin:0 0 14px; border-radius:var(--r); overflow:hidden; border:1px dashed var(--border2);}
+.outbox .lbl{ font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--text-dim2); padding:6px 12px; background:var(--panel);}
+.outbox pre{ margin:0; padding:12px 16px; font-family:var(--mono); font-size:12.5px; line-height:1.55; color:var(--text-dim); background:var(--panel); overflow-x:auto;}
+
+table.tbl{ width:100%; border-collapse:collapse; margin:10px 0 18px; font-size:13.5px;}
+table.tbl th{ text-align:left; font-family:var(--mono); font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:var(--amber); padding:8px 10px; border-bottom:1px solid var(--border2);}
+table.tbl td{ padding:8px 10px; border-bottom:1px solid var(--border); color:var(--text); vertical-align:top;}
+table.tbl td code, table.tbl td .code{ font-family:var(--mono); color:#e3c56a; background:rgba(227,197,106,.08); padding:1px 6px; border-radius:4px;}
+table.tbl tr:hover td{ background:rgba(255,255,255,0.015);}
+
+.tip{ display:flex; gap:10px; align-items:flex-start; background:rgba(227,169,74,.07); border:1px solid var(--amber-soft); border-radius:var(--r); padding:10px 14px; margin:8px 0 16px; font-size:13.5px; color:var(--text);}
+.tip b{color:var(--amber);}
+
+.svg-wrap{ margin:14px 0 22px; border:1px solid var(--border); border-radius:var(--r); background:var(--panel); padding:14px; overflow-x:auto;}
+.svg-wrap svg{ display:block; margin:0 auto; max-width:100%; height:auto;}
+.svg-cap{ font-family:var(--mono); font-size:10.5px; color:var(--text-dim2); text-align:center; margin-top:8px; letter-spacing:.03em;}
+
+.mono-inline{ font-family:var(--mono); background:rgba(227,197,106,.08); color:#e3c56a; padding:1px 6px; border-radius:4px; font-size:.92em;}
+
+.divider{ height:1px; background:linear-gradient(90deg, var(--border), transparent); margin:34px 0;}
+
+.exlist{ list-style:none; margin:0; padding:0;}
+.exlist li{ display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-bottom:1px solid var(--border); font-size:14px; cursor:pointer;}
+.exlist li:hover{background:rgba(255,255,255,.015);}
+.exlist .chk{ flex-shrink:0; width:18px; height:18px; border:1.5px solid var(--border2); border-radius:4px; margin-top:2px; display:flex; align-items:center; justify-content:center; font-size:12px; color:var(--teal);}
+.exlist li.done .chk{ background:var(--teal-soft); border-color:var(--teal);}
+.exlist li.done span.extxt{ color:var(--text-dim2); text-decoration:line-through;}
+.exlist .exsub{ font-size:12.5px; color:var(--text-dim); display:block; margin-top:2px;}
+
+footer.foot{ font-family:var(--mono); font-size:11px; color:var(--text-dim2); margin-top:60px; padding-top:20px; border-top:1px solid var(--border);}
+
+.notebox{ margin:0 0 32px; border:1px solid var(--border); border-radius:var(--r); overflow:hidden; background:var(--panel);}
+.notebox summary{
+  cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px;
+  padding:10px 16px; font-family:var(--hand); font-size:16px; color:var(--amber-soft);
+  user-select:none;
+}
+.notebox summary::-webkit-details-marker{ display:none;}
+.notebox summary::before{ content:"▸"; font-family:var(--sans); font-size:11px; color:var(--text-dim2); transition:transform .15s;}
+.notebox[open] summary::before{ transform:rotate(90deg);}
+.notebox textarea{
+  width:100%; min-height:110px; resize:vertical; border:none; border-top:1px solid var(--border);
+  background:
+    repeating-linear-gradient(var(--panel) 0px, var(--panel) 27px, var(--border) 28px);
+  padding:14px 16px 16px; font-family:var(--hand); font-size:17px; line-height:28px; color:var(--text);
+  outline:none; box-sizing:border-box;
+}
+.notebox textarea::placeholder{ color:var(--text-dim2); font-family:var(--sans); font-size:13px; line-height:1.5;}
+
+@media (max-width: 860px){
+  .app{ grid-template-columns:1fr; }
+  .sidebar{ position:relative; height:auto; max-height:280px; border-right:none; border-bottom:1px solid var(--border);}
+  .content{ padding:24px 18px 80px;}
+  .h-en{font-size:24px;}
+}
+</style>
+</head>
+<body class="theme-light">
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <nav class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="prompt">enes@schermbeck:~$</span>
+      <h1>./linux<span class="accent">-devops</span>-workbook.sh</h1>
+      <p>Clarusway AWS + DevOps Bootcamp içeriğinden derlenmiş, İngilizce + Türkçe interaktif çalışma kitabı.</p>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">0 / 11 bölüm tamamlandı</div>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()"><span class="icon" id="themeIcon">🌙</span><span id="themeLabel">Koyu temaya geç</span></button>
+      <button class="notes-download" onclick="downloadNotes()"><span class="icon">⬇</span><span>Notlarımı indir (.txt)</span></button>
+    </div>
+
+    <div class="navgroup-label"># Başlangıç</div>
+    <button class="navitem" data-target="sec-intro"><span class="idx">00</span><span><span class="lbl-en">How to use this book</span><span class="lbl-tr">Nasıl çalışılır?</span></span></button>
+
+    <div class="navgroup-label"># cd parts/</div>
+    <button class="navitem" data-target="sec-p1"><span class="idx">01</span><span><span class="lbl-en">Managing Files</span><span class="lbl-tr">Dosya Yönetimi</span></span></button>
+    <button class="navitem" data-target="sec-p2"><span class="idx">02</span><span><span class="lbl-en">Environment Variables</span><span class="lbl-tr">Ortam Değişkenleri</span></span></button>
+    <button class="navitem" data-target="sec-p3"><span class="idx">03</span><span><span class="lbl-en">Users &amp; Groups</span><span class="lbl-tr">Kullanıcı &amp; Grup Yönetimi</span></span></button>
+    <button class="navitem" data-target="sec-p4"><span class="idx">04</span><span><span class="lbl-en">Package Managers</span><span class="lbl-tr">Paket Yöneticileri</span></span></button>
+    <button class="navitem" data-target="sec-p5"><span class="idx">05</span><span><span class="lbl-en">Filters &amp; Control Operators</span><span class="lbl-tr">Filtreler &amp; Kontrol Operatörleri</span></span></button>
+    <button class="navitem" data-target="sec-p6"><span class="idx">06</span><span><span class="lbl-en">Shell Scripting Basics</span><span class="lbl-tr">Shell Script Temelleri</span></span></button>
+    <button class="navitem" data-target="sec-p7"><span class="idx">07</span><span><span class="lbl-en">Conditional Statements</span><span class="lbl-tr">Koşullu İfadeler</span></span></button>
+    <button class="navitem" data-target="sec-p8"><span class="idx">08</span><span><span class="lbl-en">File Permissions</span><span class="lbl-tr">Dosya İzinleri</span></span></button>
+    <button class="navitem" data-target="sec-p9"><span class="idx">09</span><span><span class="lbl-en">Loops &amp; Functions</span><span class="lbl-tr">Döngüler &amp; Fonksiyonlar</span></span></button>
+    <button class="navitem" data-target="sec-app"><span class="idx">10</span><span><span class="lbl-en">Crontab Appendix</span><span class="lbl-tr">Crontab Eki</span></span></button>
+
+    <div class="navgroup-label"># ./test-yourself.sh</div>
+    <button class="navitem" data-target="sec-ex"><span class="idx">11</span><span><span class="lbl-en">Exercise Checklist</span><span class="lbl-tr">Alıştırma Kontrol Listesi</span></span></button>
+  </nav>
+
+  <!-- ================= CONTENT ================= -->
+  <main class="content" id="content">
+
+    <!-- INTRO -->
+    <section class="panel active" id="sec-intro">
+      <div class="eyebrow">$ man workbook</div>
+      <h1 class="h-en">How This Workbook Works</h1>
+      <p class="h-tr">Bu çalışma kitabı nasıl kullanılır?</p>
+
+      <div class="purpose">
+        <p class="en">This is a single interactive page — not a 500-page PDF. Use the left sidebar like a Linux directory tree: each entry is one "part" of the bootcamp. Click a part, read the English explanation, then the Turkish box right underneath it explains the same idea in plain words — no assumed knowledge, every abbreviation spelled out.</p>
+        <p class="tr">Bu tek sayfalık interaktif bir çalışma kitabı — 500 sayfalık bir PDF değil. Sol taraftaki menüyü bir Linux klasör ağacı gibi düşün: her satır, bootcamp'teki bir "bölüme" karşılık geliyor. Bir bölüme tıkla, önce İngilizce açıklamayı oku, hemen altındaki teal (turkuaz) renkli kutuda aynı şeyin Türkçe, hiçbir ön bilgi varsaymadan, kısaltmalar bile açık yazılmış halini bul.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım</summary>
+        <textarea placeholder="Genel notların, aklında tutmak istediklerin, sorular... buraya yaz." data-note="intro"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">legend</span> Reading the Boxes <span class="title-tr">— Kutuları okuma rehberi</span></h3>
+        <div class="term">
+          <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+          <pre>mkdir linux-lessons <span class="c"># bu satırı kendi terminaline (iPad'de Termius/SSH, bilgisayarda Terminal) yaz</span></pre>
+        </div>
+        <p class="en">Any block styled like a terminal window (with the three colored dots and the amber "TERMİNALDE ÇALIŞTIR" badge) is a command you physically type into your own terminal — your EC2 instance, WSL, or Mac/Linux terminal.</p>
+        <p class="tr"><span class="flag">TR</span>Üstteki gibi, üç renkli noktası ve turuncu "TERMİNALDE ÇALIŞTIR" rozeti olan her kutu, senin gerçekten kendi terminaline (EC2 sunucun, WSL ya da Mac/Linux terminalin) yazman gereken bir komuttur. Bu bir örnek değil — gerçekten dene.</p>
+        <div class="outbox">
+          <div class="lbl">ÇIKTI / EXPECTED OUTPUT</div>
+          <pre>(klasör oluşturulur, ekrana bir şey yazdırmaz)</pre>
+        </div>
+        <p class="en">A dashed box labeled "ÇIKTI / OUTPUT" shows what you should see on screen after running the command above it — so you can check your work.</p>
+        <p class="tr"><span class="flag">TR</span>Kesikli çizgili "ÇIKTI" kutusu, üstündeki komutu çalıştırdığında ekranda görmen gereken sonucu gösterir — böylece kendi işini kontrol edebilirsin.</p>
+        <div class="tip"><b>💡 Tip:</b> Sarı ipucu kutuları, sık yapılan hataları veya "aklında tut" notlarını içerir.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">plan</span> Suggested Order <span class="title-tr">— Önerilen çalışma sırası</span></h3>
+        <p class="en">Work top to bottom, Part 1 → 9, then the Crontab appendix. Each part builds on the previous one's vocabulary (e.g. Part 6 assumes you already know variables from Part 2).</p>
+        <p class="tr"><span class="flag">TR</span>Sıradan git: Bölüm 1'den 9'a, sonra Crontab eki. Her bölüm bir öncekinin kelime dağarcığını kullanır (örneğin Bölüm 6, Bölüm 2'de gördüğün "değişken" kavramını bildiğini varsayar).</p>
+        <p class="en">Do the terminal exercises for real on an EC2 instance or local VM — reading is not the same as typing. When you're stuck, bring this exact page back into a new chat with me and tell me which numbered exercise you're on; I'll pick up exactly where we left off.</p>
+        <p class="tr"><span class="flag">TR</span>Terminal alıştırmalarını gerçekten bir EC2 sunucusunda ya da kendi bilgisayarındaki bir sanal makinede yap — sadece okumak, yazmakla aynı şey değil. Takıldığın yerde bu sayfayı yeni bir sohbete getirip hangi alıştırma numarasında olduğunu söyle, kaldığımız yerden devam ederim.</p>
+      </div>
+    </section>
+
+    <!-- PART 1 -->
+    <section class="panel" id="sec-p1">
+      <div class="eyebrow">$ cd part-01/</div>
+      <h1 class="h-en">Managing Files in Linux</h1>
+      <p class="h-tr">Linux'ta Dosya Yönetimi</p>
+      <div class="purpose">
+        <p class="en">Purpose: understand what Linux is, how the shell fits into the system, and learn the core commands to view, search, and manage files and their contents.</p>
+        <p class="tr">Amaç: Linux'un ne olduğunu, shell'in sistemin neresinde durduğunu anlamak ve dosyaları görüntülemek, aramak, içeriklerini yönetmek için temel komutları öğrenmek.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Dosya Yönetimi</summary>
+        <textarea placeholder="Bu bölümle ilgili notların, takıldığın komutlar, kendi örneklerin... buraya yaz." data-note="p1"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">kavram</span> What is Linux? <span class="title-tr">— Linux nedir?</span></h3>
+        <p class="en">Linux is a free, open-source operating system — an alternative to Windows and macOS. "Open-source" means anyone can read, modify, and redistribute its source code.</p>
+        <p class="tr"><span class="flag">TR</span>Linux, ücretsiz ve açık kaynaklı bir işletim sistemidir — Windows ve macOS'a bir alternatiftir. "Açık kaynak" demek, kaynak kodunu isteyen herkesin okuyabileceği, değiştirebileceği ve yeniden dağıtabileceği anlamına gelir.</p>
+
+        <div class="svg-wrap">
+          <svg viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg">
+            <style>
+              .lyr{fill:#161b10;stroke:#333a24;stroke-width:1;}
+              .lyrlbl{font-family:'JetBrains Mono',monospace;font-size:13px;fill:#eae6d8;}
+              .lyrsub{font-family:Inter,sans-serif;font-size:10.5px;fill:#9a9682;}
+              .arrow{stroke:#e3a94a;stroke-width:1.4;marker-end:url(#arrhead);}
+            </style>
+            <defs>
+              <marker id="arrhead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e3a94a"/></marker>
+            </defs>
+            <rect class="lyr" x="170" y="10" width="300" height="42" rx="6"/>
+            <text x="320" y="30" text-anchor="middle" class="lyrlbl">Applications / Utilities</text>
+            <text x="320" y="45" text-anchor="middle" class="lyrsub">bash, vim, grep, python…</text>
+
+            <rect class="lyr" x="170" y="66" width="300" height="42" rx="6" stroke="#5fb8a6"/>
+            <text x="320" y="86" text-anchor="middle" class="lyrlbl" fill="#5fb8a6">Shell</text>
+            <text x="320" y="101" text-anchor="middle" class="lyrsub">bash / zsh — command interpreter</text>
+
+            <rect class="lyr" x="170" y="122" width="300" height="42" rx="6"/>
+            <text x="320" y="142" text-anchor="middle" class="lyrlbl">Kernel</text>
+            <text x="320" y="157" text-anchor="middle" class="lyrsub">manages CPU, memory, devices</text>
+
+            <rect class="lyr" x="170" y="178" width="300" height="42" rx="6" stroke="#e3a94a"/>
+            <text x="320" y="203" text-anchor="middle" class="lyrlbl" fill="#e3a94a">Hardware</text>
+
+            <line x1="320" y1="52" x2="320" y2="64" class="arrow"/>
+            <line x1="320" y1="108" x2="320" y2="120" class="arrow"/>
+            <line x1="320" y1="164" x2="320" y2="176" class="arrow"/>
+          </svg>
+          <div class="svg-cap">USER ↔ Shell ↔ Kernel ↔ Hardware — the shell is your only door into the system</div>
+        </div>
+        <p class="tr"><span class="flag">TR</span>Sen komut yazdığında (örn. <span class="mono-inline">ls</span>), bunu <b>Shell</b> alır, işletim sisteminin çekirdeği olan <b>Kernel</b>'e iletir, o da donanımla konuşup sonucu geri Shell üzerinden sana ekranda gösterir. Shell hem komut satırı yorumlayıcısı hem de bir programlama dilidir (Bash = "Bourne Again SHell").</p>
+        <p class="tr">Prompt sonundaki işaret önemlidir: <span class="mono-inline">$</span> normal kullanıcı demektir, <span class="mono-inline">#</span> ise root / süper kullanıcı (yönetici) olduğun anlamına gelir.</p>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">temel</span> Basic Shell Commands <span class="title-tr">— Temel komutlar</span></h3>
+        <table class="tbl">
+          <tr><th>Command</th><th>Açıklama (TR)</th></tr>
+          <tr><td><code>pwd</code></td><td>Bulunduğun (şu anki) dizinin tam yolunu gösterir — "print working directory"</td></tr>
+          <tr><td><code>ls</code></td><td>Dizin içeriğini listeler</td></tr>
+          <tr><td><code>cd</code></td><td>Dizin değiştirir</td></tr>
+          <tr><td><code>mkdir</code></td><td>Yeni bir klasör oluşturur</td></tr>
+          <tr><td><code>rmdir</code></td><td>Boş bir klasörü siler</td></tr>
+          <tr><td><code>touch</code></td><td>Boş bir dosya oluşturur</td></tr>
+          <tr><td><code>rm</code></td><td>Dosya siler</td></tr>
+          <tr><td><code>cp</code></td><td>Dosyayı başka bir yere kopyalar</td></tr>
+          <tr><td><code>mv</code></td><td>Dosyayı taşır veya adını değiştirir</td></tr>
+          <tr><td><code>cat</code></td><td>Dosya içeriğini ekrana yazdırır</td></tr>
+          <tr><td><code>echo</code></td><td>Ekrana yazı yazdırır</td></tr>
+          <tr><td><code>clear</code></td><td>Terminal ekranını temizler</td></tr>
+        </table>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">yardım</span> Getting Help <span class="title-tr">— Yardım alma komutları</span></h3>
+        <p class="en">Every command has documentation built into Linux itself — you rarely need to search the internet.</p>
+        <p class="tr"><span class="flag">TR</span>Her komutun Linux'un içinde hazır bir belgesi vardır — çoğu zaman internete bakmana gerek kalmaz.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>man ls        <span class="c"># ls komutunun tam el kitabını (manual) açar — çıkmak için 'q'</span>
+info ls       <span class="c"># man'den daha detaylı belge</span>
+whatis ls     <span class="c"># tek satırlık kısa açıklama</span>
+apropos pwd   <span class="c"># "pwd" ile ilgili tüm komutları arar</span>
+ls --help     <span class="c"># kısa kullanım + seçenekler listesi</span></pre></div>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">man</span> ekranından çıkmak için <span class="mono-inline">q</span> tuşuna bas — çoğu yeni başlayan burada takılır kalır!</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">editör</span> Text Editors: Vim &amp; Nano <span class="title-tr">— Metin editörleri</span></h3>
+        <p class="en">Vim has two modes: <b>Command mode</b> (moving/deleting/copying) and <b>Insert mode</b> (actually typing text). Nano is "modeless" — you can just start typing immediately.</p>
+        <p class="tr"><span class="flag">TR</span>Vim'in iki modu vardır: <b>Komut modu</b> (gezinme/silme/kopyalama) ve <b>Ekleme (Insert) modu</b> (gerçekten yazı yazma). Nano ise "modsuz"dur — dosyayı açar açmaz direkt yazmaya başlayabilirsin, bu yüzden yeni başlayanlar için daha kolaydır.</p>
+        <table class="tbl">
+          <tr><th>Vim</th><th>Ne yapar</th><th>Nano</th><th>Ne yapar</th></tr>
+          <tr><td><code>i</code></td><td>Ekleme moduna gir</td><td><code>Ctrl+O</code></td><td>Kaydet (Write Out)</td></tr>
+          <tr><td><code>Esc</code></td><td>Komut moduna dön</td><td><code>Ctrl+X</code></td><td>Çıkış</td></tr>
+          <tr><td><code>dd</code></td><td>Satırı sil</td><td><code>Ctrl+K</code></td><td>Satırı kes</td></tr>
+          <tr><td><code>yy</code></td><td>Satırı kopyala</td><td><code>Ctrl+U</code></td><td>Yapıştır (uncut)</td></tr>
+          <tr><td><code>p</code></td><td>Yapıştır</td><td><code>Ctrl+W</code></td><td>Ara (Where is)</td></tr>
+          <tr><td><code>:wq</code> veya <code>ZZ</code></td><td>Kaydet ve çık</td><td><code>Ctrl+G</code></td><td>Yardım</td></tr>
+        </table>
+        <div class="tip"><b>💡 İpucu:</b> Vim'de yanlışlıkla bir moda takılıp kaldıysan, panik yapma — <span class="mono-inline">Esc</span> tuşuna bas, komut moduna dönersin.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">dosya sistemi</span> The Filesystem Tree <span class="title-tr">— Dosya sistemi ağacı</span></h3>
+        <p class="en">On Linux, <b>everything is a file</b> — even a directory is just a special file that contains the names of other files. Everything starts from the root directory <span class="mono-inline">/</span>.</p>
+        <p class="tr"><span class="flag">TR</span>Linux'ta <b>her şey bir dosyadır</b> — bir klasör bile, içinde başka dosyaların isimlerini tutan özel bir dosyadır. Her şey kök dizin (<span class="mono-inline">/</span>) ile başlar. Windows'taki gibi C:\, D:\ diye ayrı sürücüler yoktur, tek bir ağaç vardır.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg">
+            <style>.node{fill:#161b10;stroke:#333a24;} .nl{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#e3a94a;} .nd{font-family:Inter,sans-serif;font-size:9.5px;fill:#9a9682;} .ln{stroke:#333a24;stroke-width:1;}</style>
+            <rect class="node" x="320" y="8" width="60" height="30" rx="5"/><text x="350" y="28" text-anchor="middle" class="nl">/</text>
+            <line class="ln" x1="350" y1="38" x2="350" y2="58"/>
+            <line class="ln" x1="60" y1="58" x2="640" y2="58"/>
+            <g>
+            <line class="ln" x1="60" y1="58" x2="60" y2="72"/><rect class="node" x="10" y="72" width="100" height="30" rx="5"/><text x="60" y="92" text-anchor="middle" class="nl">/bin</text>
+            <line class="ln" x1="160" y1="58" x2="160" y2="72"/><rect class="node" x="110" y="72" width="100" height="30" rx="5"/><text x="160" y="92" text-anchor="middle" class="nl">/etc</text>
+            <line class="ln" x1="260" y1="58" x2="260" y2="72"/><rect class="node" x="210" y="72" width="100" height="30" rx="5"/><text x="260" y="92" text-anchor="middle" class="nl">/home</text>
+            <line class="ln" x1="360" y1="58" x2="360" y2="72"/><rect class="node" x="310" y="72" width="100" height="30" rx="5"/><text x="360" y="92" text-anchor="middle" class="nl">/var</text>
+            <line class="ln" x1="460" y1="58" x2="460" y2="72"/><rect class="node" x="410" y="72" width="100" height="30" rx="5"/><text x="460" y="92" text-anchor="middle" class="nl">/usr</text>
+            <line class="ln" x1="560" y1="58" x2="560" y2="72"/><rect class="node" x="510" y="72" width="100" height="30" rx="5"/><text x="560" y="92" text-anchor="middle" class="nl">/tmp</text>
+            <line class="ln" x1="640" y1="58" x2="640" y2="72"/><rect class="node" x="590" y="72" width="100" height="30" rx="5"/><text x="640" y="92" text-anchor="middle" class="nl">/opt</text>
+            </g>
+            <text x="60" y="118" text-anchor="middle" class="nd">binaries</text>
+            <text x="160" y="118" text-anchor="middle" class="nd">configs</text>
+            <text x="260" y="118" text-anchor="middle" class="nd">user dirs</text>
+            <text x="360" y="118" text-anchor="middle" class="nd">variable data</text>
+            <text x="460" y="118" text-anchor="middle" class="nd">2nd hierarchy</text>
+            <text x="560" y="118" text-anchor="middle" class="nd">temp files</text>
+            <text x="640" y="118" text-anchor="middle" class="nd">add-on apps</text>
+
+            <line class="ln" x1="260" y1="102" x2="260" y2="118"/>
+            <line class="ln" x1="200" y1="118" x2="320" y2="118"/>
+            <line class="ln" x1="200" y1="118" x2="200" y2="132"/><rect class="node" x="150" y="132" width="100" height="30" rx="5"/><text x="200" y="152" text-anchor="middle" class="nl">enes</text>
+            <line class="ln" x1="320" y1="118" x2="320" y2="132"/><rect class="node" x="270" y="132" width="100" height="30" rx="5"/><text x="320" y="152" text-anchor="middle" class="nl">osman</text>
+            <text x="200" y="175" text-anchor="middle" class="nd">/home/enes</text>
+            <text x="320" y="175" text-anchor="middle" class="nd">/home/osman</text>
+          </svg>
+          <div class="svg-cap">Tek kök (/) — her kullanıcının kendi ev dizini /home altında</div>
+        </div>
+        <table class="tbl">
+          <tr><th>Dizin</th><th>Ne için</th></tr>
+          <tr><td><code>/bin</code></td><td>Temel komut çalıştırılabilir dosyaları (binary)</td></tr>
+          <tr><td><code>/boot</code></td><td>Önyükleyici (boot loader) dosyaları</td></tr>
+          <tr><td><code>/dev</code></td><td>Cihaz dosyaları (donanımlar dosya gibi görünür)</td></tr>
+          <tr><td><code>/etc</code></td><td>Sistem geneli ayar (konfigürasyon) dosyaları</td></tr>
+          <tr><td><code>/home</code></td><td>Kullanıcıların ev dizinleri</td></tr>
+          <tr><td><code>/lib</code></td><td>Temel paylaşılan kütüphaneler</td></tr>
+          <tr><td><code>/mnt</code>, <code>/media</code></td><td>Geçici / çıkarılabilir bağlama noktaları</td></tr>
+          <tr><td><code>/opt</code></td><td>Ek (eklenti) uygulama paketleri</td></tr>
+          <tr><td><code>/tmp</code></td><td>Geçici dosyalar (yeniden başlatınca silinebilir)</td></tr>
+          <tr><td><code>/usr</code>, <code>/var</code></td><td>İkincil program hiyerarşisi / değişken veriler (loglar vb.)</td></tr>
+        </table>
+        <p class="en">The first character in <span class="mono-inline">ls -l</span> output tells you the file type:</p>
+        <table class="tbl">
+          <tr><th>Sembol</th><th>Anlamı</th></tr>
+          <tr><td><code>-</code></td><td>Normal dosya</td></tr>
+          <tr><td><code>d</code></td><td>Dizin (klasör)</td></tr>
+          <tr><td><code>l</code></td><td>Link (kısayol)</td></tr>
+          <tr><td><code>c</code></td><td>Karakter aygıtı</td></tr>
+          <tr><td><code>b</code></td><td>Blok aygıtı</td></tr>
+        </table>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">ls</span> renkleri de anlamlıdır: Mavi = klasör, Yeşil = çalıştırılabilir dosya, Camgöbeği = link, Kırmızı = sıkıştırılmış arşiv, Beyaz = düz metin dosyası.</p>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">içerik</span> Working With File Contents <span class="title-tr">— Dosya içeriğiyle çalışmak</span></h3>
+        <p class="en">Create a folder and a sample file to practice on:</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>mkdir linux-lessons
+cd linux-lessons
+cat &gt; welcome.txt
+<span class="c"># yaz: Welcome to the linux lessons ... line 15'e kadar, bitince Ctrl+D</span></pre></div>
+        <table class="tbl">
+          <tr><th>Komut</th><th>Ne yapar</th></tr>
+          <tr><td><code>head welcome.txt</code></td><td>İlk 10 satırı gösterir</td></tr>
+          <tr><td><code>head -5 welcome.txt</code></td><td>İlk 5 satırı gösterir</td></tr>
+          <tr><td><code>tail welcome.txt</code></td><td>Son 10 satırı gösterir</td></tr>
+          <tr><td><code>tail -n 5 welcome.txt</code></td><td>Son 5 satırı gösterir</td></tr>
+          <tr><td><code>tail -n +10 welcome.txt</code></td><td>10. satırdan sona kadar gösterir</td></tr>
+          <tr><td><code>cat welcome.txt</code></td><td>Tüm dosyayı ekrana basar</td></tr>
+          <tr><td><code>more welcome.txt</code></td><td>Sayfa sayfa gösterir (sadece ileri gidilir)</td></tr>
+          <tr><td><code>less welcome.txt</code></td><td>more gibi ama daha hızlı, ileri/geri gidilebilir</td></tr>
+          <tr><td><code>tac welcome.txt</code></td><td>Dosyayı ters (son satırdan ilk satıra) gösterir — "cat" tersten yazılmış!</td></tr>
+        </table>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">cat &gt; dosya.txt</span> ile yazmaya başladığında, bitirdiğinde <span class="mono-inline">Ctrl+D</span> ile (EOF - dosya sonu) sinyali vermen gerekir, yoksa terminal yazmaya devam etmeni bekler.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">find</span> Searching Files: <code>find</code> <span class="title-tr">— Dosya arama</span></h3>
+        <p class="en"><span class="mono-inline">find</span> searches the filesystem tree for files matching criteria: name, type, size, modification time, etc.</p>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">find</span>, dosya sistemi ağacında isim, tür, boyut, değiştirilme tarihi gibi kriterlere göre dosya arar.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>find . -name welcome.txt          <span class="c"># bulunduğun dizinde ara</span>
+find /home -name welcome.txt      <span class="c"># /home altında ara</span>
+find /home -iname welcome.txt     <span class="c"># büyük/küçük harf duyarsız ara</span>
+find /home -type d -name linux-lessons   <span class="c"># sadece klasörler arasında ara</span>
+find . -type f -name "*.txt"      <span class="c"># tüm .txt dosyalarını bul</span>
+find . -type f -empty             <span class="c"># boş dosyaları bul</span>
+find /home -size +50M -size -100M <span class="c"># 50MB'den büyük, 100MB'den küçük dosyalar</span>
+find /home -mtime -10             <span class="c"># son 10 gün içinde değişenler</span>
+find /home -mtime +10             <span class="c"># 10 günden daha eski değişenler</span></pre></div>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">+</span> ve <span class="mono-inline">-</span> önekleri "büyük" ve "küçük" anlamına gelir: <span class="mono-inline">-mtime -10</span> = son 10 gün, <span class="mono-inline">-mtime +10</span> = 10 günden eski.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">grep</span> Searching Text: <code>grep</code> <span class="title-tr">— Metin içinde arama</span></h3>
+        <p class="en"><span class="mono-inline">grep</span> (Global Regular Expression Print) searches for a text pattern inside files and prints matching lines. It's the single most-used filter command in DevOps work — logs, configs, code, everything.</p>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">grep</span>, dosyaların içinde bir metin deseni arar ve eşleşen satırları ekrana basar. DevOps işlerinde en çok kullanılan komutlardan biridir — loglarda, config dosyalarında, kodda hep <span class="mono-inline">grep</span> kullanılır.</p>
+        <table class="tbl">
+          <tr><th>Bayrak (flag)</th><th>Anlamı</th></tr>
+          <tr><td><code>-i</code></td><td>Büyük/küçük harf duyarsız arama</td></tr>
+          <tr><td><code>-v</code></td><td>Eşleş<b>meyen</b> satırları göster</td></tr>
+          <tr><td><code>-w</code></td><td>Sadece tam kelime eşleşmesi</td></tr>
+          <tr><td><code>-n</code></td><td>Satır numaralarını göster</td></tr>
+          <tr><td><code>-c</code></td><td>Eşleşme sayısını say</td></tr>
+          <tr><td><code>-r</code></td><td>Alt klasörlerde de (recursive) ara</td></tr>
+          <tr><td><code>-A n</code> / <code>-B n</code> / <code>-C n</code></td><td>Eşleşen satırdan sonra/önce/her iki yönde n satır daha göster</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>grep "kernel" linux.txt          <span class="c"># "kernel" geçen satırları bul</span>
+grep -i "linux" linux.txt        <span class="c"># büyük/küçük harf fark etmeksizin ara</span>
+grep -w "kernel" linux.txt       <span class="c"># tam kelime olarak "kernel"</span>
+grep -v "kernel" linux.txt       <span class="c"># "kernel" GEÇMEYEN satırlar</span>
+grep "^li" welcome.txt           <span class="c"># satır BAŞI "li" ile başlayanlar</span>
+grep "kernel.$" linux.txt        <span class="c"># satır SONU "kernel." ile bitenler</span>
+grep -A3 "line 5" welcome.txt    <span class="c"># eşleşmeden sonraki 3 satırı da göster</span></pre></div>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">^</span> işareti "satır başı", <span class="mono-inline">$</span> işareti "satır sonu" demektir — bunlara "regular expression" (düzenli ifade / regex) denir.</p>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">chown</span> File Ownership <span class="title-tr">— Dosya sahipliği</span></h3>
+        <p class="en">Every file belongs to a user (owner) and a group. <span class="mono-inline">chown</span> changes ownership, <span class="mono-inline">chgrp</span> changes just the group.</p>
+        <p class="tr"><span class="flag">TR</span>Her dosyanın bir kullanıcı (sahip) ve bir grup sahibi vardır. <span class="mono-inline">chown</span> sahipliği değiştirir, <span class="mono-inline">chgrp</span> sadece grubu değiştirir.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>chown root linux.txt        <span class="c"># kullanıcı sahibini root yap</span>
+chown :root linux.txt       <span class="c"># grup sahibini root yap</span>
+chown root:root linux.txt   <span class="c"># hem kullanıcı hem grup sahibini root yap</span>
+chown -R root linux-lessons <span class="c"># klasör ve içindeki her şeyi recursive değiştir</span>
+chgrp root linux.txt        <span class="c"># sadece grup sahibini değiştir</span></pre></div>
+      </div>
+    </section>
+
+    <!-- PART 2 -->
+    <section class="panel" id="sec-p2">
+      <div class="eyebrow">$ cd part-02/</div>
+      <h1 class="h-en">Linux Environment Variables</h1>
+      <p class="h-tr">Linux Ortam Değişkenleri</p>
+      <div class="purpose">
+        <p class="en">Purpose: understand environment vs. shell variables, the PATH variable, quoting rules, and the sudo command.</p>
+        <p class="tr">Amaç: ortam değişkenleri ile shell değişkenleri arasındaki farkı, PATH değişkenini, tırnak (quoting) kurallarını ve sudo komutunu anlamak.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Ortam Değişkenleri</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p2"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">kavram</span> Shell vs Environment Variables <span class="title-tr">— İki değişken türü</span></h3>
+        <p class="en">A <b>shell variable</b> only exists in your current terminal session. An <b>environment variable</b> is available system-wide, even to programs you launch from that shell.</p>
+        <p class="tr"><span class="flag">TR</span><b>Shell değişkeni</b> sadece şu an içinde bulunduğun terminal oturumunda vardır — terminali kapatınca kaybolur. <b>Ortam (environment) değişkeni</b> ise sistem genelinde geçerlidir, o terminalden başlattığın diğer programlar da bu değişkeni görebilir.</p>
+        <p class="en">A variable name may only contain letters, numbers, and underscore (<span class="mono-inline">_</span>), and must start with a letter or underscore. There must be <b>no spaces</b> around the <span class="mono-inline">=</span> sign.</p>
+        <table class="tbl">
+          <tr><th>✅ Geçerli</th><th>❌ Geçersiz — neden</th></tr>
+          <tr><td><code>KEY=value</code></td><td><code>3_KEY=value</code> — rakamla başlıyor</td></tr>
+          <tr><td><code>_VAR=5</code></td><td><code>-VAR=5</code> — tire (-) özel bir karakter</td></tr>
+          <tr><td><code>LINUX_way=test</code></td><td><code>LINUX-way=test</code> — isimde tire olamaz</td></tr>
+        </table>
+        <div class="tip"><b>💡 İpucu:</b> Konvansiyon (zorunlu değil ama gelenek) olarak ortam değişkenleri BÜYÜK_HARF ile yazılır: <span class="mono-inline">PATH</span>, <span class="mono-inline">HOME</span>, <span class="mono-inline">USER</span> gibi.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">liste</span> Common Environment Variables <span class="title-tr">— Sık kullanılan değişkenler</span></h3>
+        <table class="tbl">
+          <tr><th>Değişken</th><th>Açıklama</th></tr>
+          <tr><td><code>PATH</code></td><td>Çalıştırılabilir dosyaların arandığı klasörlerin listesi</td></tr>
+          <tr><td><code>HOME</code></td><td>Kullanıcının ev dizini yolu</td></tr>
+          <tr><td><code>USER</code></td><td>Kullanıcı adı</td></tr>
+          <tr><td><code>SHELL</code></td><td>Hangi shell'in kullanıldığı (örn. /bin/bash)</td></tr>
+          <tr><td><code>EDITOR</code></td><td>Varsayılan metin editörü</td></tr>
+          <tr><td><code>LANG</code></td><td>Dil / yerel ayarlar</td></tr>
+          <tr><td><code>TERM</code></td><td>Terminal emülatörü türü</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>printenv           <span class="c"># tüm ortam değişkenlerini listele</span>
+env                <span class="c"># aynı şeyi yapar (küçük farklarla)</span>
+printenv HOME      <span class="c"># tek bir değişkenin değerini gör</span>
+echo $HOME         <span class="c"># aynı sonucu $ ile de alabilirsin</span>
+set                <span class="c"># TÜM shell değişkenlerini + fonksiyonları listele (çok uzun bir çıktı!)</span>
+export ENVVAR=value  <span class="c"># yeni bir ortam değişkeni oluştur</span>
+env | grep ENVVAR     <span class="c"># oluştuğunu kontrol et</span>
+unset ENVVAR           <span class="c"># değişkeni sil</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">path</span> The PATH Variable <span class="title-tr">— PATH değişkeni</span></h3>
+        <p class="en">Why can you type <span class="mono-inline">ls</span> instead of <span class="mono-inline">/bin/ls</span>? Because the shell checks each directory listed in <span class="mono-inline">PATH</span>, in order, and runs the first matching executable it finds.</p>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">ls</span> yazdığında neden tam yolu (<span class="mono-inline">/bin/ls</span>) yazmana gerek kalmıyor? Çünkü shell, <span class="mono-inline">PATH</span> değişkeninde listelenen klasörleri sırayla kontrol eder ve ilk bulduğu eşleşen çalıştırılabilir dosyayı çalıştırır.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 680 190" xmlns="http://www.w3.org/2000/svg">
+            <style>.b{fill:#161b10;stroke:#333a24;} .t{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#eae6d8;} .t2{font-family:Inter,sans-serif;font-size:10px;fill:#9a9682;} .ar{stroke:#e3a94a;stroke-width:1.4;marker-end:url(#ah2);} .found{stroke:#5fb8a6;}</style>
+            <defs><marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e3a94a"/></marker></defs>
+            <rect class="b" x="10" y="70" width="90" height="40" rx="6"/><text x="55" y="94" text-anchor="middle" class="t">$ ls</text>
+            <line x1="100" y1="90" x2="140" y2="90" class="ar"/>
+            <rect class="b" x="140" y="70" width="120" height="40" rx="6"/><text x="200" y="90" text-anchor="middle" class="t2">/usr/local/</text><text x="200" y="103" text-anchor="middle" class="t2">sbin (1)</text>
+            <line x1="260" y1="90" x2="300" y2="90" class="ar"/>
+            <rect class="b" x="300" y="70" width="120" height="40" rx="6"/><text x="360" y="90" text-anchor="middle" class="t2">/usr/local/</text><text x="360" y="103" text-anchor="middle" class="t2">bin (2)</text>
+            <line x1="420" y1="90" x2="460" y2="90" class="ar"/>
+            <rect class="b found" x="460" y="70" width="120" height="40" rx="6"/><text x="520" y="90" text-anchor="middle" class="t" fill="#5fb8a6">/bin (3)</text><text x="520" y="103" text-anchor="middle" class="t2">✓ bulundu!</text>
+            <line x1="580" y1="90" x2="620" y2="90" class="ar"/>
+            <rect class="b" x="620" y="70" width="50" height="40" rx="6"/><text x="645" y="94" text-anchor="middle" class="t2">çalışır</text>
+          </svg>
+          <div class="svg-cap">Shell, PATH'teki klasörleri sırayla dener, ilk eşleşmede durur</div>
+        </div>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>printenv PATH
+<span class="c"># örnek çıktı: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin</span>
+export PATH=$PATH:/home/ec2-user/test   <span class="c"># PATH'e yeni bir klasör ekle</span></pre></div>
+        <div class="tip"><b>💡 İpucu:</b> Kendi yazdığın bir scripti her yerden <span class="mono-inline">./</span> yazmadan çalıştırmak istiyorsan, scriptin bulunduğu klasörü PATH'e eklemen gerekir.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">quoting</span> Quoting with Variables <span class="title-tr">— Tırnak kullanımı</span></h3>
+        <p class="en">Quoting controls whether the shell expands (substitutes the value of) a variable.</p>
+        <table class="tbl">
+          <tr><th>Tür</th><th>Davranış</th><th>Örnek</th></tr>
+          <tr><td>Çift tırnak <code>" "</code></td><td>Değişkenleri genişletir (expand eder), <span class="mono-inline">$ ' " \</span> hariç her şeyi korur</td><td><code>echo "$SHELL"</code> → /bin/bash</td></tr>
+          <tr><td>Tek tırnak <code>' '</code></td><td>Hiçbir şeyi genişletmez, her şeyi olduğu gibi korur</td><td><code>echo '$SHELL'</code> → $SHELL (harfiyen)</td></tr>
+          <tr><td>Ters bölü <code>\</code></td><td>Bir sonraki karakteri kaçırır (escape), özel anlamını iptal eder</td><td><code>echo "hello \$MYNAME"</code> → hello $MYNAME</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>MYNAME="james"
+MYVAR="hello $MYNAME"
+echo $MYVAR         <span class="c"># → hello james (çift tırnak: değişken genişler)</span>
+echo '$MYNAME'      <span class="c"># → $MYNAME (tek tırnak: hiç genişlemez)</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">sudo</span> The sudo Command <span class="title-tr">— sudo komutu</span></h3>
+        <p class="en"><span class="mono-inline">sudo</span> ("superuser do") temporarily grants admin (root) privileges to a normal user for a single command.</p>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">sudo</span> ("superuser do" — süper kullanıcı olarak yap), normal bir kullanıcıya, tek bir komut için geçici olarak yönetici (root) yetkisi verir.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>sudo yum update    <span class="c"># yönetici yetkisiyle sistemi güncelle</span>
+sudo su            <span class="c"># root kullanıcıya geç</span>
+sudo su -          <span class="c"># root'a, root'un kendi ortam ayarlarıyla birlikte geç</span>
+exit               <span class="c"># root'tan çık, önceki kullanıcına dön</span></pre></div>
+        <div class="tip"><b>💡 İpucu:</b> Prompt sonunda <span class="mono-inline">#</span> görüyorsan artık root'sundur — çok dikkatli ol, root her şeyi silebilir/değiştirebilir.</div>
+      </div>
+    </section>
+
+    <!-- PART 3 -->
+    <section class="panel" id="sec-p3">
+      <div class="eyebrow">$ cd part-03/</div>
+      <h1 class="h-en">Managing Users and Groups</h1>
+      <p class="h-tr">Kullanıcı ve Grup Yönetimi</p>
+      <div class="purpose">
+        <p class="en">Purpose: learn to identify who's on the system, create/modify/delete users, manage passwords, and organize users into groups.</p>
+        <p class="tr">Amaç: sistemde kimin olduğunu görmeyi, kullanıcı oluşturma/değiştirme/silmeyi, şifre yönetimini ve kullanıcıları gruplar halinde organize etmeyi öğrenmek.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Kullanıcı &amp; Grup Yönetimi</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p3"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">kimlik</span> Basic User Commands <span class="title-tr">— Temel kullanıcı komutları</span></h3>
+        <table class="tbl">
+          <tr><th>Komut</th><th>Ne yapar</th></tr>
+          <tr><td><code>whoami</code></td><td>Şu an hangi kullanıcı olarak giriş yaptığını gösterir</td></tr>
+          <tr><td><code>who</code></td><td>Sistemde şu an kimlerin oturum açtığını gösterir</td></tr>
+          <tr><td><code>w</code></td><td><span class="mono-inline">who</span> + o kullanıcıların ne yaptığını gösterir</td></tr>
+          <tr><td><code>id [kullanıcı]</code></td><td>Kullanıcı ID'sini, birincil grup ID'sini ve üye olduğu tüm grupları gösterir</td></tr>
+          <tr><td><code>su [kullanıcı]</code></td><td>Başka bir kullanıcı olarak bir shell başlatır (ortam değişmez)</td></tr>
+          <tr><td><code>su - [kullanıcı]</code></td><td>Başka kullanıcıya, onun kendi ortam ayarlarıyla birlikte geçer</td></tr>
+        </table>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">su user1</span> ile <span class="mono-inline">su - user1</span> arasındaki fark önemli: tire (-) olmadan sadece kullanıcı değişir ama hâlâ eski dizindesindir; tire ile hem kullanıcı hem de onun ev dizini/ortamı yüklenir.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">passwd</span> User Management: /etc/passwd <span class="title-tr">— Kullanıcı veritabanı</span></h3>
+        <p class="en">All local users are recorded in <span class="mono-inline">/etc/passwd</span>. This is a plain text file you can read with <span class="mono-inline">cat</span>.</p>
+        <p class="tr"><span class="flag">TR</span>Tüm yerel kullanıcılar <span class="mono-inline">/etc/passwd</span> dosyasında kayıtlıdır. Bu düz metin bir dosyadır, <span class="mono-inline">cat</span> ile okuyabilirsin (şifreler burada değil, şifreler ayrı ve şifreli bir dosyada — /etc/shadow).</p>
+        <table class="tbl">
+          <tr><th>Komut</th><th>Ne yapar</th></tr>
+          <tr><td><code>useradd kullanici</code></td><td>Yeni bir kullanıcı oluşturur (varsayılan olarak ev dizini oluşturmayabilir)</td></tr>
+          <tr><td><code>useradd -m kullanici</code></td><td>Ev dizini oluşturmaya zorlar</td></tr>
+          <tr><td><code>useradd -d /yol kullanici</code></td><td>Özel bir ev dizini adı belirtir</td></tr>
+          <tr><td><code>useradd -c "açıklama" kullanici</code></td><td>Kullanıcıya bir açıklama (description) ekler</td></tr>
+          <tr><td><code>adduser kullanici</code></td><td>useradd'ın interaktif (soru-cevaplı) versiyonu — bir Perl scripti</td></tr>
+          <tr><td><code>userdel kullanici</code></td><td>Kullanıcıyı siler ama ev dizinini SİLMEZ</td></tr>
+          <tr><td><code>userdel -r kullanici</code></td><td>Kullanıcıyı VE ev dizinini birlikte siler</td></tr>
+          <tr><td><code>usermod -c "yeni açıklama" kullanici</code></td><td>Kullanıcının bir özelliğini değiştirir</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>sudo useradd -m -c "Yazilim Gelistirici" mehmet
+cat /etc/passwd | grep mehmet
+sudo userdel -r mehmet</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">şifre</span> User Passwords <span class="title-tr">— Kullanıcı şifreleri</span></h3>
+        <table class="tbl">
+          <tr><th>Öğe</th><th>Açıklama</th></tr>
+          <tr><td><code>passwd [kullanıcı]</code></td><td>Bir kullanıcının şifresini belirler/değiştirir</td></tr>
+          <tr><td><code>/etc/shadow</code></td><td>Şifrelenmiş şifrelerin tutulduğu dosya — sadece root okuyabilir</td></tr>
+          <tr><td><code>/etc/login.defs</code></td><td>Şifre yaşlanması, uzunluğu gibi varsayılan ayarlar</td></tr>
+        </table>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">grup</span> Group Management <span class="title-tr">— Grup yönetimi</span></h3>
+        <p class="en">Group membership is recorded in <span class="mono-inline">/etc/group</span>. Groups let you give the same permissions to many users at once (e.g. everyone in "devops" can access certain files).</p>
+        <p class="tr"><span class="flag">TR</span>Grup üyelikleri <span class="mono-inline">/etc/group</span> dosyasında tutulur. Gruplar sayesinde birçok kullanıcıya aynı anda aynı izinleri verebilirsin (örn. "devops" grubundaki herkes belirli dosyalara erişebilsin).</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg">
+            <style>.u{fill:#161b10;stroke:#333a24;} .ut{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#eae6d8;} .g{fill:#12251f;stroke:#2c463f;} .gt{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#5fb8a6;} .l{stroke:#333a24;stroke-width:1;}</style>
+            <rect class="u" x="270" y="10" width="100" height="34" rx="6"/><text x="320" y="32" text-anchor="middle" class="ut">devops (kullanıcı)</text>
+            <rect class="g" x="60" y="90" width="150" height="34" rx="17"/><text x="135" y="112" text-anchor="middle" class="gt">devops (birincil grup)</text>
+            <rect class="g" x="245" y="90" width="150" height="34" rx="17"/><text x="320" y="112" text-anchor="middle" class="gt">cloud (ikincil)</text>
+            <rect class="g" x="430" y="90" width="150" height="34" rx="17"/><text x="505" y="112" text-anchor="middle" class="gt">aws (ikincil)</text>
+            <line class="l" x1="320" y1="44" x2="135" y2="90"/>
+            <line class="l" x1="320" y1="44" x2="320" y2="90"/>
+            <line class="l" x1="320" y1="44" x2="505" y2="90"/>
+            <text x="320" y="160" text-anchor="middle" class="gt" fill="#9a9682" font-family="Inter,sans-serif" font-size="11">groups devops → devops cloud aws</text>
+          </svg>
+          <div class="svg-cap">Bir kullanıcının bir "birincil" grubu, birden çok "ikincil" grubu olabilir</div>
+        </div>
+        <table class="tbl">
+          <tr><th>Komut</th><th>Ne yapar</th></tr>
+          <tr><td><code>groups [kullanıcı]</code></td><td>Kullanıcının üye olduğu grupları listeler</td></tr>
+          <tr><td><code>groupadd [grup]</code></td><td>Yeni bir grup oluşturur</td></tr>
+          <tr><td><code>usermod -a -G grup kullanici</code></td><td>Kullanıcıyı bir gruba <b>ekler</b> (mevcut gruplarını korur)</td></tr>
+          <tr><td><code>groupmod -n yenisim eskisim</code></td><td>Bir grubun adını değiştirir</td></tr>
+          <tr><td><code>groupdel [grup]</code></td><td>Bir grubu siler</td></tr>
+          <tr><td><code>gpasswd -a kullanici grup</code></td><td>Kullanıcıyı gruba ekler</td></tr>
+          <tr><td><code>gpasswd -d kullanici grup</code></td><td>Kullanıcıyı gruptan çıkarır</td></tr>
+        </table>
+        <div class="tip"><b>⚠️ Dikkat:</b> <span class="mono-inline">usermod -G grup kullanici</span> komutunda <b>-a</b> bayrağı olmadan kullanırsan, kullanıcıyı belirtmediğin TÜM diğer gruplardan çıkarırsın! Her zaman <span class="mono-inline">-a -G</span> birlikte kullan ("append" — ekle demek).</div>
+      </div>
+    </section>
+
+    <!-- PART 4 -->
+    <section class="panel" id="sec-p4">
+      <div class="eyebrow">$ cd part-04/</div>
+      <h1 class="h-en">Using Package Managers</h1>
+      <p class="h-tr">Paket Yöneticileri Kullanımı</p>
+      <div class="purpose">
+        <p class="en">Purpose: understand what a package manager is and use yum/dnf (Amazon Linux, Fedora) and apt (Ubuntu/Debian) to install, update, and remove software.</p>
+        <p class="tr">Amaç: paket yöneticisinin ne olduğunu anlamak, yazılım yüklemek/güncellemek/kaldırmak için yum/dnf (Amazon Linux, Fedora) ve apt (Ubuntu/Debian) kullanmak.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Paket Yöneticileri</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p4"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">kavram</span> What is a Package Manager? <span class="title-tr">— Paket yöneticisi nedir?</span></h3>
+        <p class="en">Think of a package manager as an "office assistant" that fetches, installs, and organizes software for you — instead of manually downloading files from random websites, you just say "install git" and it handles dependencies, versions, and configuration.</p>
+        <p class="tr"><span class="flag">TR</span>Paket yöneticisini, senin için yazılım getirip kuran ve düzenleyen bir "ofis asistanı" gibi düşün — rastgele internet sitelerinden dosya indirip kurmak yerine sadece "git'i kur" dersin, o senin için bağımlılıkları (dependencies), sürümleri ve ayarları hallederder.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 640 130" xmlns="http://www.w3.org/2000/svg">
+            <style>.b{fill:#161b10;stroke:#333a24;} .t{font-family:'JetBrains Mono',monospace;font-size:11.5px;fill:#eae6d8;} .ar{stroke:#e3a94a;stroke-width:1.4;marker-end:url(#ah3);}</style>
+            <defs><marker id="ah3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e3a94a"/></marker></defs>
+            <rect class="b" x="10" y="45" width="130" height="40" rx="6"/><text x="75" y="69" text-anchor="middle" class="t">install git</text>
+            <line x1="140" y1="65" x2="180" y2="65" class="ar"/>
+            <rect class="b" x="180" y="45" width="140" height="40" rx="6"/><text x="250" y="69" text-anchor="middle" class="t">Paket Yöneticisi</text>
+            <line x1="320" y1="65" x2="360" y2="65" class="ar"/>
+            <rect class="b" x="360" y="45" width="140" height="40" rx="6"/><text x="430" y="69" text-anchor="middle" class="t">Repository (depo)</text>
+            <line x1="500" y1="65" x2="540" y2="65" class="ar"/>
+            <rect class="b" x="540" y="45" width="90" height="40" rx="6"/><text x="585" y="69" text-anchor="middle" class="t">Kurulu ✓</text>
+          </svg>
+          <div class="svg-cap">Paket + bağımlılıkları otomatik bulunur, indirilir, kurulur</div>
+        </div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">format</span> Package Formats by Distro <span class="title-tr">— Dağıtıma göre paket formatları</span></h3>
+        <table class="tbl">
+          <tr><th>İşletim Sistemi</th><th>Format</th><th>Araç(lar)</th></tr>
+          <tr><td>Debian / Ubuntu</td><td><code>.deb</code></td><td>apt, apt-get, dpkg</td></tr>
+          <tr><td>CentOS / Amazon Linux 2</td><td><code>.rpm</code></td><td>yum</td></tr>
+          <tr><td>Fedora / Amazon Linux 2023</td><td><code>.rpm</code></td><td>dnf</td></tr>
+        </table>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 640 150" xmlns="http://www.w3.org/2000/svg">
+            <style>.b{fill:#161b10;stroke:#333a24;} .t{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#eae6d8;} .l{stroke:#333a24;} .hi{fill:#161b10;stroke:#5fb8a6;}</style>
+            <rect class="b" x="30" y="10" width="160" height="34" rx="6"/><text x="110" y="32" text-anchor="middle" class="t">Ubuntu / Debian</text>
+            <rect class="hi" x="30" y="60" width="160" height="34" rx="6"/><text x="110" y="82" text-anchor="middle" class="t" fill="#5fb8a6">apt (yüksek seviye)</text>
+            <rect class="b" x="30" y="110" width="160" height="34" rx="6"/><text x="110" y="132" text-anchor="middle" class="t">dpkg (düşük seviye)</text>
+            <line class="l" x1="110" y1="44" x2="110" y2="60"/><line class="l" x1="110" y1="94" x2="110" y2="110"/>
+
+            <rect class="b" x="240" y="10" width="160" height="34" rx="6"/><text x="320" y="32" text-anchor="middle" class="t">Amazon Linux 2</text>
+            <rect class="hi" x="240" y="60" width="160" height="34" rx="6"/><text x="320" y="82" text-anchor="middle" class="t" fill="#5fb8a6">yum (yüksek seviye)</text>
+            <rect class="b" x="240" y="110" width="160" height="34" rx="6"/><text x="320" y="132" text-anchor="middle" class="t">rpm (düşük seviye)</text>
+            <line class="l" x1="320" y1="44" x2="320" y2="60"/><line class="l" x1="320" y1="94" x2="320" y2="110"/>
+
+            <rect class="b" x="450" y="10" width="160" height="34" rx="6"/><text x="530" y="32" text-anchor="middle" class="t">Fedora / AL2023</text>
+            <rect class="hi" x="450" y="60" width="160" height="34" rx="6"/><text x="530" y="82" text-anchor="middle" class="t" fill="#5fb8a6">dnf (yüksek seviye)</text>
+            <rect class="b" x="450" y="110" width="160" height="34" rx="6"/><text x="530" y="132" text-anchor="middle" class="t">rpm (düşük seviye)</text>
+            <line class="l" x1="530" y1="44" x2="530" y2="60"/><line class="l" x1="530" y1="94" x2="530" y2="110"/>
+          </svg>
+          <div class="svg-cap">Yüksek seviye araçlar (apt/yum/dnf), düşük seviye araçların (dpkg/rpm) üzerine kuruludur ve bağımlılıkları otomatik çözer</div>
+        </div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">yum/dnf</span> yum &amp; dnf Deep Dive <span class="title-tr">— yum ve dnf komutları</span></h3>
+        <table class="tbl">
+          <tr><th>Komut</th><th>Ne yapar</th></tr>
+          <tr><td><code>yum install paket</code></td><td>Paketi kurar</td></tr>
+          <tr><td><code>yum install paket -y</code></td><td>Onay sormadan kurar</td></tr>
+          <tr><td><code>yum remove paket</code></td><td>Paketi kaldırır</td></tr>
+          <tr><td><code>yum autoremove paket</code></td><td>Paketi ve kullanılmayan bağımlılıklarını kaldırır</td></tr>
+          <tr><td><code>yum update paket</code></td><td>Belirli bir paketi günceller</td></tr>
+          <tr><td><code>yum update</code></td><td>Tüm kurulu paketleri günceller</td></tr>
+          <tr><td><code>yum info paket</code></td><td>Paket hakkında bilgi verir</td></tr>
+          <tr><td><code>yum list installed</code></td><td>Kurulu tüm paketleri listeler</td></tr>
+          <tr><td><code>yum --showduplicates list paket</code></td><td>Paketin tüm mevcut sürümlerini listeler</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>sudo yum install git -y      <span class="c"># git'i onaysız kur</span>
+git --version                <span class="c"># sürümü kontrol et</span>
+sudo yum autoremove git -y   <span class="c"># git'i bağımlılıklarıyla kaldır</span></pre></div>
+        <p class="tr"><span class="flag">TR</span>Ubuntu tarafında karşılığı: <span class="mono-inline">sudo apt update</span> (depo listesini günceller), <span class="mono-inline">sudo apt install git -y</span>, <span class="mono-inline">sudo apt remove git -y</span>.</p>
+      </div>
+    </section>
+
+    <!-- PART 5 -->
+    <section class="panel" id="sec-p5">
+      <div class="eyebrow">$ cd part-05/</div>
+      <h1 class="h-en">Filters &amp; Control Operators</h1>
+      <p class="h-tr">Filtreler ve Kontrol Operatörleri</p>
+      <div class="purpose">
+        <p class="en">Purpose: understand stdin/stdout/stderr, chain commands together with pipes and filters, and control command execution flow with operators like <span class="mono-inline">&amp;&amp;</span>, <span class="mono-inline">||</span>, <span class="mono-inline">;</span>.</p>
+        <p class="tr">Amaç: stdin/stdout/stderr kavramlarını, komutları pipe (boru) ve filtrelerle birbirine bağlamayı, <span class="mono-inline">&amp;&amp;</span>, <span class="mono-inline">||</span>, <span class="mono-inline">;</span> gibi operatörlerle komut akışını kontrol etmeyi öğrenmek.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Filtreler &amp; Kontrol Operatörleri</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p5"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">i/o</span> stdin, stdout, stderr <span class="title-tr">— Standart giriş/çıkış/hata</span></h3>
+        <p class="en">Every program has three standard streams: input coming in, normal output going out, and error messages going out separately.</p>
+        <p class="tr"><span class="flag">TR</span>Her programın üç standart "kanalı" (stream) vardır: içeri giren veri, normal çıktı, ve ayrı olarak giden hata mesajları.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 500 170" xmlns="http://www.w3.org/2000/svg">
+            <style>.b{fill:#161b10;stroke:#333a24;} .t{font-family:'JetBrains Mono',monospace;font-size:12.5px;fill:#eae6d8;} .ar{stroke:#e3a94a;stroke-width:1.4;marker-end:url(#ah4);} .are{stroke:#d9705f;stroke-width:1.4;marker-end:url(#ah5);}</style>
+            <defs>
+              <marker id="ah4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e3a94a"/></marker>
+              <marker id="ah5" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#d9705f"/></marker>
+            </defs>
+            <rect class="b" x="180" y="60" width="140" height="50" rx="6"/><text x="250" y="90" text-anchor="middle" class="t">[ program ]</text>
+            <line x1="20" y1="85" x2="178" y2="85" class="ar"/><text x="90" y="76" text-anchor="middle" class="t" font-size="11" fill="#e3a94a">stdin</text>
+            <line x1="322" y1="80" x2="470" y2="45" class="ar"/><text x="410" y="55" text-anchor="middle" class="t" font-size="11" fill="#e3a94a">stdout</text>
+            <line x1="322" y1="90" x2="470" y2="130" class="are"/><text x="410" y="150" text-anchor="middle" class="t" font-size="11" fill="#d9705f">stderr</text>
+          </svg>
+          <div class="svg-cap">stdin girer, stdout normal çıktıyı, stderr hataları ayrı taşır</div>
+        </div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">pipe</span> The Pipe <code>|</code> <span class="title-tr">— Boru operatörü</span></h3>
+        <p class="en">A <b>pipe</b> sends the stdout of one command directly into the stdin of the next — this is how you chain small tools into powerful one-liners.</p>
+        <p class="tr"><span class="flag">TR</span><b>Pipe (boru)</b>, bir komutun çıktısını doğrudan bir sonraki komutun girdisine bağlar — küçük araçları zincirleyerek güçlü tek satırlık komutlar yazmanı sağlar.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>cat colors.txt | grep "blue"
+<span class="c">#   ↑ çıktı        ↑ boru  ↑ filtre</span>
+<span class="c"># cat'in çıktısı, grep'in girdisi olur</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">filtre</span> Filter Commands <span class="title-tr">— Filtre komutları</span></h3>
+        <table class="tbl">
+          <tr><th>Komut</th><th>Ne yapar</th><th>Örnek</th></tr>
+          <tr><td><code>tee</code></td><td>Girdiyi hem ekrana hem de bir dosyaya yazar (aynı anda ikisine de)</td><td><code>ls -l | tee file.txt | less</code></td></tr>
+          <tr><td><code>cut</code></td><td>Belirtilen ayraca göre sütun (kolon) seçer</td><td><code>cut -d: -f1 /etc/passwd</code> — kullanıcı adlarını al</td></tr>
+          <tr><td><code>tr</code></td><td>"Translate" — karakterleri değiştirir (örn. küçük→büyük harf)</td><td><code>cat f | tr 'a-z' 'A-Z'</code></td></tr>
+          <tr><td><code>wc</code></td><td>Satır/kelime/karakter sayar</td><td><code>wc -l dosya.txt</code> — satır say</td></tr>
+          <tr><td><code>sort</code></td><td>Alfabetik sıralar</td><td><code>sort -r dosya.txt</code> — ters sırala</td></tr>
+          <tr><td><code>uniq</code></td><td>Tekrarlanan satırları kaldırır (önce sort şart!)</td><td><code>sort f | uniq</code></td></tr>
+          <tr><td><code>comm</code></td><td>İki sıralı dosyayı satır satır karşılaştırır (3 sütun: sadece A, sadece B, ikisinde de)</td><td><code>comm a.txt b.txt</code></td></tr>
+        </table>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">uniq</span> yalnızca birbirine bitişik tekrar eden satırları kaldırır — bu yüzden neredeyse her zaman önce <span class="mono-inline">sort</span> ile sıralaman gerekir: <span class="mono-inline">sort dosya | uniq</span>.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">operatör</span> Control Operators <span class="title-tr">— Kontrol operatörleri</span></h3>
+        <table class="tbl">
+          <tr><th>Operatör</th><th>Anlamı</th></tr>
+          <tr><td><code>;</code></td><td>Birden fazla komutu aynı satırda, sırayla çalıştırır (birbirinin sonucuna bakmadan)</td></tr>
+          <tr><td><code>&amp;</code></td><td>Komutu arka planda (background) çalıştırır, shell bekletmez</td></tr>
+          <tr><td><code>$?</code></td><td>Son çalışan komutun çıkış kodunu tutar: <code>0</code> = başarılı, diğerleri = hata</td></tr>
+          <tr><td><code>&amp;&amp;</code></td><td>Mantıksal VE — ikinci komut, sadece ilki BAŞARILI olduysa çalışır</td></tr>
+          <tr><td><code>||</code></td><td>Mantıksal VEYA — ikinci komut, sadece ilki BAŞARISIZ olduysa çalışır</td></tr>
+          <tr><td><code>#</code></td><td>Yorum satırı — bu işaretten sonrası shell tarafından yok sayılır</td></tr>
+          <tr><td><code>\</code></td><td>Satır sonu ters bölü — komutu bir sonraki satırdan devam ettirir</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>rm dosya.txt &amp;&amp; echo "silindi" || echo "başarısız"
+<span class="c"># rm başarılıysa "silindi", başarısızsa "başarısız" yazar</span>
+<span class="c"># bu, komut satırında bir if-then-else yapısı kurmanın yoludur</span></pre></div>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">&amp;&amp;</span> ve <span class="mono-inline">||</span>'yi birlikte kullanmak, tam bir if-else mantığı kurar: "başarılıysa bunu yap, değilse şunu yap".</div>
+      </div>
+    </section>
+
+    <!-- PART 6 -->
+    <section class="panel" id="sec-p6">
+      <div class="eyebrow">$ cd part-06/</div>
+      <h1 class="h-en">Shell Scripting Basics</h1>
+      <p class="h-tr">Shell Script Yazmanın Temelleri</p>
+      <div class="purpose">
+        <p class="en">Purpose: write your first bash scripts, use variables, read user input, work with command-line arguments and arrays, and do simple arithmetic.</p>
+        <p class="tr">Amaç: ilk bash scriptlerini yazmak, değişken kullanmak, kullanıcıdan girdi almak, komut satırı argümanları ve dizilerle (array) çalışmak, basit aritmetik işlemler yapmak.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Shell Script Temelleri</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p6"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">script</span> Your First Script <span class="title-tr">— İlk scriptin</span></h3>
+        <p class="en">A shell script is just a text file full of commands, run all at once. The first line — the <b>shebang</b> <span class="mono-inline">#!/bin/bash</span> — tells the system which interpreter to use.</p>
+        <p class="tr"><span class="flag">TR</span>Bir shell script'i, tek seferde çalıştırılan komutlarla dolu bir metin dosyasından ibarettir. İlk satır — <b>shebang</b> denen <span class="mono-inline">#!/bin/bash</span> — sisteme "bu dosyayı bash ile çalıştır" der. "Shebang" adı, <span class="mono-inline">#</span> (hash) + <span class="mono-inline">!</span> (bang) harflerinden gelir.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>mkdir shell-scripting &amp;&amp; cd shell-scripting
+nano basic.sh</pre></div>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">basic.sh İÇİNE YAZ</span></div>
+<pre>#!/bin/bash
+echo "Hello World"</pre></div>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>chmod +x basic.sh   <span class="c"># scripti çalıştırılabilir yap</span>
+./basic.sh          <span class="c"># çalıştır — "./" bulunduğun klasörden çalıştır demektir</span></pre></div>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">./</span> olmadan yazarsan (<span class="mono-inline">basic.sh</span>), shell dosyayı sadece PATH'teki klasörlerde arar ve bulamaz. <span class="mono-inline">./</span> "bulunduğun klasörde ara" demektir.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">yorum</span> Comments &amp; Heredoc <span class="title-tr">— Yorum satırları ve Heredoc</span></h3>
+        <p class="en">Bash ignores everything after <span class="mono-inline">#</span> (except the shebang's first line). Bash has no native multi-line comment — but a <b>heredoc</b> block can serve as one.</p>
+        <p class="tr"><span class="flag">TR</span>Bash, <span class="mono-inline">#</span>'den sonraki her şeyi yok sayar (ilk satırdaki shebang hariç). Bash'te çok satırlı yorum diye bir şey yoktur — ama bir <b>heredoc</b> bloğu bu işi görebilir.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">basic.sh</span></div>
+<pre>#!/bin/bash
+echo "hello"
+<span class="c"># date   ← bu satır çalışmaz, yorum</span>
+pwd  <span class="c"># bu bir satır-içi (inline) yorumdur</span>
+
+&lt;&lt; multiline-comment
+Bu satırlar hiç çalışmaz,
+heredoc bloğunun içindeki
+her şey bir yorum gibi davranır.
+multiline-comment</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">değişken</span> Variables &amp; Command Substitution <span class="title-tr">— Değişkenler ve komut yerine koyma</span></h3>
+        <p class="en"><b>Command substitution</b> captures a command's output and stores it as a variable's value, using <span class="mono-inline">$(...)</span> or backticks.</p>
+        <p class="tr"><span class="flag">TR</span><b>Command substitution (komut yerine koyma)</b>, bir komutun çıktısını alıp bir değişkene atamanı sağlar — <span class="mono-inline">$(...)</span> veya backtick (`) ile yapılır.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">command-substitution.sh</span></div>
+<pre>#!/bin/bash
+working_directory=$(pwd)
+echo "Welcome, your working directory is $working_directory."
+<span class="c"># veya doğrudan, değişken kullanmadan:</span>
+echo "Today is $(date)"
+echo "You are $(whoami)"</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">read</span> Console Input <span class="title-tr">— Kullanıcıdan girdi alma</span></h3>
+        <table class="tbl">
+          <tr><th>Kullanım</th><th>Ne yapar</th></tr>
+          <tr><td><code>read NAME</code></td><td>Kullanıcının yazdığını NAME değişkenine kaydeder</td></tr>
+          <tr><td><code>read -p "Mesaj: " NAME</code></td><td><code>-p</code> ile önce bir mesaj gösterir, sonra girdi bekler</td></tr>
+          <tr><td><code>read -s -p "Şifre: " PASS</code></td><td><code>-s</code> ile yazılan şey ekranda görünmez (şifre girişi için)</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">variable.sh</span></div>
+<pre>#!/bin/bash
+read -p "Enter your name: " NAME
+echo "Welcome $NAME"
+
+read -s -p "Enter your password: " PASSWORD
+echo -e "\nYour password is $PASSWORD"</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">args</span> Command-Line Arguments <span class="title-tr">— Komut satırı argümanları</span></h3>
+        <table class="tbl">
+          <tr><th>Değişken</th><th>Anlamı</th></tr>
+          <tr><td><code>$0</code></td><td>Script'in kendi adı</td></tr>
+          <tr><td><code>$1</code> – <code>$9</code></td><td>1'den 9'a kadar sıradaki argümanlar</td></tr>
+          <tr><td><code>$@</code></td><td>Tüm argümanlar</td></tr>
+          <tr><td><code>$#</code></td><td>Kaç argüman verildiği (sayı)</td></tr>
+          <tr><td><code>$RANDOM</code></td><td>Rastgele bir sayı üretir</td></tr>
+          <tr><td><code>$LINENO</code></td><td>Script içindeki o anki satır numarası</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>./argument.sh Joe Matt Timothy
+<span class="c"># $0=argument.sh  $1=Joe  $2=Matt  $3=Timothy  $#=3</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">array</span> Arrays <span class="title-tr">— Diziler</span></h3>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>devops_tools=("docker" "kubernetes" "ansible" "terraform" "jenkins")
+echo ${devops_tools[0]}     <span class="c"># → docker (ilk eleman, index 0'dan başlar)</span>
+echo ${devops_tools[@]}     <span class="c"># → tüm elemanlar</span>
+echo ${#devops_tools[@]}    <span class="c"># → 5 (eleman sayısı)</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">aritmetik</span> Simple Arithmetic: expr, let, (( )) <span class="title-tr">— Basit aritmetik</span></h3>
+        <table class="tbl">
+          <tr><th>Yöntem</th><th>Özellik</th></tr>
+          <tr><td><code>expr 3 + 5</code></td><td>Sonucu direkt <b>ekrana yazdırır</b>. Sayılar ve operatör arasında boşluk şart, <span class="mono-inline">*</span> kaçırılmalı (<code>\*</code>)</td></tr>
+          <tr><td><code>let "sum = 3 + 5"</code></td><td>Sonucu bir <b>değişkene kaydeder</b>, ekrana yazmaz</td></tr>
+          <tr><td><code>sum=$((3 + 5))</code></td><td>Çift parantez ile aritmetik — en yaygın kullanılan modern yöntem</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">calculator.sh</span></div>
+<pre>#!/bin/bash
+read -p "Input first number: " first_number
+read -p "Input second number: " second_number
+
+echo "SUM=$(( first_number + second_number ))"
+echo "SUB=$(( first_number - second_number ))"
+echo "MUL=$(( first_number * second_number ))"
+echo "DIV=$(( first_number / second_number ))"</pre></div>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">num++</span> (post-increment) önce mevcut değeri kullanır, SONRA artırır. <span class="mono-inline">++num</span> (pre-increment) önce artırır, SONRA değeri kullanır. Bu ince fark script hatalarının klasik bir sebebidir.</p>
+      </div>
+    </section>
+
+    <!-- PART 7 -->
+    <section class="panel" id="sec-p7">
+      <div class="eyebrow">$ cd part-07/</div>
+      <h1 class="h-en">Conditional Statements</h1>
+      <p class="h-tr">Koşullu İfadeler (if / elif / case)</p>
+      <div class="purpose">
+        <p class="en">Purpose: make scripts make decisions — if/else/elif chains, nested conditions, boolean logic, and case statements.</p>
+        <p class="tr">Amaç: scriptlerin karar vermesini sağlamak — if/else/elif zincirleri, iç içe koşullar, mantıksal (boolean) işlemler ve case ifadeleri.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Koşullu İfadeler</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p7"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">if</span> Basic If Statement <span class="title-tr">— Temel if ifadesi</span></h3>
+        <p class="en">"If a test is true, do X. If not, don't."</p>
+        <p class="tr"><span class="flag">TR</span>"Eğer bir test doğruysa, X'i yap. Değilse yapma." — mantık bu kadar basit.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 560 210" xmlns="http://www.w3.org/2000/svg">
+            <style>.b{fill:#161b10;stroke:#333a24;} .d{fill:#161b10;stroke:#e3a94a;} .t{font-family:'JetBrains Mono',monospace;font-size:12px;fill:#eae6d8;} .ar{stroke:#9a9682;stroke-width:1.2;marker-end:url(#ah6);} .lbl{font-family:Inter,sans-serif;font-size:10.5px;fill:#9a9682;}</style>
+            <defs><marker id="ah6" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#9a9682"/></marker></defs>
+            <rect class="b" x="210" y="10" width="140" height="34" rx="6"/><text x="280" y="32" text-anchor="middle" class="t">number gir</text>
+            <line x1="280" y1="44" x2="280" y2="66" class="ar"/>
+            <polygon class="d" points="280,66 360,106 280,146 200,106"/><text x="280" y="102" text-anchor="middle" class="t" font-size="11">$number</text><text x="280" y="118" text-anchor="middle" class="t" font-size="11">-gt 50 ?</text>
+            <line x1="360" y1="106" x2="430" y2="106" class="ar"/><text x="395" y="98" text-anchor="middle" class="lbl">evet</text>
+            <rect class="b" x="430" y="88" width="120" height="36" rx="6"/><text x="490" y="110" text-anchor="middle" class="t" font-size="11">"büyük" yaz</text>
+            <line x1="280" y1="146" x2="280" y2="180" class="ar"/><text x="300" y="165" class="lbl">hayır</text>
+            <rect class="b" x="210" y="180" width="140" height="30" rx="6"/><text x="280" y="200" text-anchor="middle" class="t" font-size="11">hiçbir şey yazma</text>
+          </svg>
+          <div class="svg-cap">if [[ test ]] then ... fi — en basit karar yapısı</div>
+        </div>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">if-statement.sh</span></div>
+<pre>#!/bin/bash
+read -p "Input a number: " number
+
+if [[ $number -gt 50 ]]
+then
+  echo "The number is big."
+fi</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">op</span> Operators <span class="title-tr">— Karşılaştırma operatörleri</span></h3>
+        <table class="tbl">
+          <tr><th>Tür</th><th>Operatör</th><th>Anlamı</th></tr>
+          <tr><td rowspan="6">Sayısal (Relational)</td><td><code>-eq</code></td><td>eşit</td></tr>
+          <tr><td><code>-ne</code></td><td>eşit değil</td></tr>
+          <tr><td><code>-gt</code></td><td>büyük</td></tr>
+          <tr><td><code>-lt</code></td><td>küçük</td></tr>
+          <tr><td><code>-ge</code></td><td>büyük eşit</td></tr>
+          <tr><td><code>-le</code></td><td>küçük eşit</td></tr>
+          <tr><td rowspan="4">Metinsel (String)</td><td><code>=</code></td><td>eşit</td></tr>
+          <tr><td><code>!=</code></td><td>eşit değil</td></tr>
+          <tr><td><code>-z</code></td><td>boş metin</td></tr>
+          <tr><td><code>-n</code></td><td>boş olmayan metin</td></tr>
+          <tr><td rowspan="4">Dosya (File Test)</td><td><code>-d</code></td><td>bu bir dizin mi</td></tr>
+          <tr><td><code>-f</code></td><td>bu normal bir dosya mı</td></tr>
+          <tr><td><code>-e</code></td><td>dosya var mı</td></tr>
+          <tr><td><code>-x</code></td><td>çalıştırılabilir mi</td></tr>
+        </table>
+        <div class="tip"><b>⚠️ Dikkat:</b> Sayısal operatörler (<span class="mono-inline">-eq</span>, <span class="mono-inline">-gt</span> vb.) sadece SAYILAR için çalışır, metinler için işe yaramaz — metin karşılaştırmak için <span class="mono-inline">=</span> ve <span class="mono-inline">!=</span> kullan.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">elif</span> If / Elif / Else &amp; Nesting <span class="title-tr">— Çoklu koşullar ve iç içe yapılar</span></h3>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">elif-statement.sh</span></div>
+<pre>#!/bin/bash
+read -p "Input a number: " number
+
+if [[ $number -eq 10 ]]
+then
+  echo "The number is equal to 10."
+elif [[ $number -gt 10 ]]
+then
+  echo "The number is bigger than 10"
+else
+  echo "The number is smaller than 10"
+fi</pre></div>
+        <p class="en">If statements can be <b>nested</b> — an if inside another if — to test multiple conditions in sequence.</p>
+        <p class="tr"><span class="flag">TR</span>If ifadeleri <b>iç içe (nested)</b> yazılabilir — bir if'in içine başka bir if koyarak, sırayla birden fazla koşulu test edebilirsin.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">nested-if-statement.sh</span></div>
+<pre>#!/bin/bash
+read -p "Input a number: " number
+
+if [[ $number -gt 10 ]]
+then
+  echo "Number is bigger than 10"
+  if (( $number % 2 == 1 ))
+  then
+    echo "And is an odd number."
+  else
+    echo "And is an even number"
+  fi
+else
+  echo "It is not bigger than 10"
+fi</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">bool</span> Boolean Operators <span class="title-tr">— Mantıksal operatörler</span></h3>
+        <table class="tbl">
+          <tr><th>Operatör</th><th>Anlamı</th></tr>
+          <tr><td><code>!</code></td><td>Değili alır (true ↔ false)</td></tr>
+          <tr><td><code>&amp;&amp;</code></td><td>VE — ikisi de doğruysa true</td></tr>
+          <tr><td><code>||</code></td><td>VEYA — biri doğruysa true</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">boolean.sh</span></div>
+<pre>#!/bin/bash
+read -p "Input your name: " name
+read -sp "Input your password: " password
+
+if [[ $name = $(whoami) ]] &amp;&amp; [[ $password = Aa1234 ]]
+then
+  echo -e "\nWelcome $(whoami)"
+else
+  echo -e "\nIt is wrong account"
+fi</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">case</span> Case Statements <span class="title-tr">— Case ifadesi (çoklu dallanma)</span></h3>
+        <p class="en">When you have many if/elif branches, a <span class="mono-inline">case</span> statement is cleaner — it matches one variable against several possible values.</p>
+        <p class="tr"><span class="flag">TR</span>Çok fazla if/elif dalın varsa, <span class="mono-inline">case</span> ifadesi daha temizdir — bir değişkeni birden fazla olası değerle eşleştirir.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">case-statement.sh</span></div>
+<pre>#!/bin/bash
+read -p "Select an operation (1-4): " operation
+
+case $operation in
+  "1")
+     echo "addition"
+     ;;
+  "2")
+     echo "subtraction"
+     ;;
+  *)
+     echo "Wrong choice..."
+     ;;
+esac</pre></div>
+        <div class="tip"><b>💡 İpucu:</b> <span class="mono-inline">*)</span> her zaman en sonda durur — "yukarıdakilerin hiçbiri eşleşmediyse" demektir, diğer dillerdeki "default" gibi düşün.</div>
+      </div>
+    </section>
+
+    <!-- PART 8 -->
+    <section class="panel" id="sec-p8">
+      <div class="eyebrow">$ cd part-08/</div>
+      <h1 class="h-en">Linux File Permissions</h1>
+      <p class="h-tr">Linux Dosya İzinleri</p>
+      <div class="purpose">
+        <p class="en">Purpose: understand the owner/group/others permission model, read/write/execute meaning, numeric vs symbolic notation, and change ownership/permissions safely.</p>
+        <p class="tr">Amaç: sahip/grup/diğerleri izin modelini, okuma/yazma/çalıştırma anlamlarını, sayısal ve sembolik gösterimi anlamak ve izin/sahiplik değişikliklerini güvenle yapmak.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Dosya İzinleri</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p8"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">rwx</span> Anatomy of a Permission String <span class="title-tr">— İzin dizesinin anatomisi</span></h3>
+        <p class="en">Every file has an owner and a group. <span class="mono-inline">ls -l</span> shows a 10-character string: 1 for file type, then three groups of three (owner / group / others), each meaning read (r), write (w), execute (x).</p>
+        <p class="tr"><span class="flag">TR</span>Her dosyanın bir sahibi (owner) ve bir grubu vardır. <span class="mono-inline">ls -l</span> komutu 10 karakterlik bir dize gösterir: ilk karakter dosya türü, sonra üçer üçer üç grup (sahip / grup / diğerleri), her biri okuma (r), yazma (w), çalıştırma (x) anlamına gelir.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 620 200" xmlns="http://www.w3.org/2000/svg">
+            <style>.ch{fill:#161b10;stroke:#333a24;} .cht{font-family:'JetBrains Mono',monospace;font-size:20px;fill:#e3a94a;font-weight:700;} .lbl{font-family:Inter,sans-serif;font-size:11px;fill:#9a9682;text-anchor:middle;} .grp{fill:none;stroke:#5fb8a6;stroke-width:1.3;}</style>
+            <rect class="ch" x="10" y="20" width="50" height="46" rx="6"/><text x="35" y="52" text-anchor="middle" class="cht">-</text>
+            <rect class="ch" x="65" y="20" width="50" height="46" rx="6"/><text x="90" y="52" text-anchor="middle" class="cht">r</text>
+            <rect class="ch" x="115" y="20" width="50" height="46" rx="6"/><text x="140" y="52" text-anchor="middle" class="cht">w</text>
+            <rect class="ch" x="165" y="20" width="50" height="46" rx="6"/><text x="190" y="52" text-anchor="middle" class="cht">x</text>
+            <rect class="ch" x="220" y="20" width="50" height="46" rx="6"/><text x="245" y="52" text-anchor="middle" class="cht">r</text>
+            <rect class="ch" x="270" y="20" width="50" height="46" rx="6"/><text x="295" y="52" text-anchor="middle" class="cht">-</text>
+            <rect class="ch" x="320" y="20" width="50" height="46" rx="6"/><text x="345" y="52" text-anchor="middle" class="cht">x</text>
+            <rect class="ch" x="375" y="20" width="50" height="46" rx="6"/><text x="400" y="52" text-anchor="middle" class="cht">r</text>
+            <rect class="ch" x="425" y="20" width="50" height="46" rx="6"/><text x="450" y="52" text-anchor="middle" class="cht">-</text>
+            <rect class="ch" x="475" y="20" width="50" height="46" rx="6"/><text x="500" y="52" text-anchor="middle" class="cht">-</text>
+
+            <text x="35" y="90" class="lbl">tür</text>
+            <rect class="grp" x="62" y="78" width="156" height="18" rx="9"/><text x="140" y="112" class="lbl">USER (sahip)</text>
+            <rect class="grp" x="217" y="78" width="156" height="18" rx="9"/><text x="295" y="112" class="lbl">GROUP (grup)</text>
+            <rect class="grp" x="372" y="78" width="156" height="18" rx="9"/><text x="450" y="112" class="lbl">OTHERS (diğerleri)</text>
+
+            <text x="140" y="140" class="lbl" font-family="'JetBrains Mono',monospace" fill="#eae6d8">rwx = 4+2+1 = 7</text>
+            <text x="295" y="140" class="lbl" font-family="'JetBrains Mono',monospace" fill="#eae6d8">r-x = 4+0+1 = 5</text>
+            <text x="450" y="140" class="lbl" font-family="'JetBrains Mono',monospace" fill="#eae6d8">r-- = 4+0+0 = 4</text>
+            <text x="295" y="170" class="lbl" font-size="13" fill="#e3a94a" font-family="'JetBrains Mono',monospace">chmod 754 dosya</text>
+          </svg>
+          <div class="svg-cap">-rwxr-xr-- örneği: sahip her şeyi yapabilir, grup okur+çalıştırır, diğerleri sadece okur</div>
+        </div>
+        <table class="tbl">
+          <tr><th>Sembol</th><th>Anlamı</th><th>Sayısal değer</th></tr>
+          <tr><td><code>r</code></td><td>read — okuma</td><td>4</td></tr>
+          <tr><td><code>w</code></td><td>write — yazma</td><td>2</td></tr>
+          <tr><td><code>x</code></td><td>execute — çalıştırma (dizinlerde: içine girme)</td><td>1</td></tr>
+        </table>
+        <div class="tip"><b>💡 İpucu:</b> Bir dizinde <span class="mono-inline">x</span> izni olmadan, o dizinin İÇİNE giremezsin (cd yapamazsın) — <span class="mono-inline">r</span> sadece dosya isimlerini listeler ama içine giremezsin.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">chmod</span> Changing Permissions <span class="title-tr">— İzin değiştirme</span></h3>
+        <table class="tbl">
+          <tr><th>Sayısal (numeric)</th><th>Sembolik (symbolic)</th><th>Anlamı</th></tr>
+          <tr><td><code>chmod 700 dosya</code></td><td><code>chmod u=rwx,g=,o= dosya</code></td><td>Sadece sahip her şey yapabilir</td></tr>
+          <tr><td><code>chmod 644 dosya</code></td><td><code>chmod u=rw,g=r,o=r dosya</code></td><td>Sahip okur/yazar, diğerleri sadece okur</td></tr>
+          <tr><td><code>chmod 755 dosya</code></td><td><code>chmod u=rwx,g=rx,o=rx dosya</code></td><td>Sahip her şey, diğerleri okur+çalıştırır (yaygın script izni)</td></tr>
+          <tr><td><code>chmod 600 dosya</code></td><td><code>chmod u=rw,g=,o= dosya</code></td><td>Sadece sahip okur/yazar — hassas dosyalar için</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>echo "Top secret info" &gt; secret.txt
+chmod 600 secret.txt      <span class="c"># sadece sahip okur/yazar</span>
+ls -l secret.txt          <span class="c"># kontrol et: -rw------- olmalı</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">chown</span> Copying &amp; Ownership <span class="title-tr">— Kopyalama ve sahiplik</span></h3>
+        <p class="en"><span class="mono-inline">cp</span> alone does NOT preserve original permissions — use <span class="mono-inline">cp -p</span> to keep them.</p>
+        <p class="tr"><span class="flag">TR</span>Tek başına <span class="mono-inline">cp</span> orijinal izinleri KORUMAZ — izinleri korumak için <span class="mono-inline">cp -p</span> kullan.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>chmod 640 source.txt
+cp source.txt copy1.txt      <span class="c"># izinler DEĞİŞİR (varsayılan umask'e göre)</span>
+cp -p source.txt copy2.txt   <span class="c"># izinler AYNI kalır</span>
+sudo chown user1:user2 dosya.txt   <span class="c"># sahibi user1, grubu user2 yap</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">alıştırma</span> Quick Self-Check <span class="title-tr">— Kendini test et</span></h3>
+        <p class="en">Given <span class="mono-inline">-rwxr-xr--</span> owned by alice:developers — can someone outside the "developers" group execute this file? What can the group do?</p>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">-rwxr-xr--</span> iznine sahip, sahibi alice, grubu developers olan bir dosya düşün — "developers" grubu dışındaki biri bu dosyayı çalıştırabilir mi? Grup ne yapabilir? (Cevap: grup okuyup çalıştırabilir ama yazamaz; diğerleri sadece okuyabilir, çalıştıramaz.)</p>
+      </div>
+    </section>
+
+    <!-- PART 9 -->
+    <section class="panel" id="sec-p9">
+      <div class="eyebrow">$ cd part-09/</div>
+      <h1 class="h-en">Loops &amp; Functions</h1>
+      <p class="h-tr">Döngüler ve Fonksiyonlar</p>
+      <div class="purpose">
+        <p class="en">Purpose: repeat blocks of code with while/until/for/select loops, control them with break/continue, and organize reusable code into functions.</p>
+        <p class="tr">Amaç: while/until/for/select döngüleriyle kod bloklarını tekrarlamak, break/continue ile kontrol etmek, tekrar kullanılabilir kodu fonksiyonlar halinde organize etmek.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Döngüler &amp; Fonksiyonlar</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="p9"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">while</span> While &amp; Until Loops <span class="title-tr">— While ve Until döngüleri</span></h3>
+        <p class="en"><span class="mono-inline">while</span> repeats <b>as long as</b> the condition is true. <span class="mono-inline">until</span> is the opposite — it repeats <b>until</b> the condition becomes true (i.e. while it's false).</p>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">while</span>, koşul doğru <b>olduğu sürece</b> tekrar eder. <span class="mono-inline">until</span> ise tam tersi — koşul doğru <b>olana kadar</b> (yani yanlış olduğu sürece) tekrar eder.</p>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg">
+            <style>.b{fill:#161b10;stroke:#333a24;} .d{fill:#161b10;stroke:#e3a94a;} .t{font-family:'JetBrains Mono',monospace;font-size:11.5px;fill:#eae6d8;} .ar{stroke:#9a9682;stroke-width:1.2;marker-end:url(#ah7);} .lbl{font-family:Inter,sans-serif;font-size:10px;fill:#9a9682;}</style>
+            <defs><marker id="ah7" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#9a9682"/></marker></defs>
+            <polygon class="d" points="200,10 280,50 200,90 120,50"/><text x="200" y="46" text-anchor="middle" class="t" font-size="10.5">number</text><text x="200" y="60" text-anchor="middle" class="t" font-size="10.5">-le 10 ?</text>
+            <line x1="280" y1="50" x2="330" y2="50" class="ar"/><text x="305" y="42" class="lbl">evet</text>
+            <rect class="b" x="330" y="34" width="60" height="32" rx="6"/><text x="360" y="55" text-anchor="middle" class="t" font-size="10.5">echo</text>
+            <line x1="360" y1="66" x2="360" y2="130" class="ar"/>
+            <rect class="b" x="330" y="130" width="60" height="32" rx="6"/><text x="360" y="151" text-anchor="middle" class="t" font-size="10.5">number++</text>
+            <path d="M 330 146 C 250 146 250 50 118 50" fill="none" class="ar" stroke="#9a9682"/>
+            <line x1="200" y1="90" x2="200" y2="180" class="ar"/><text x="220" y="140" class="lbl">hayır</text>
+            <rect class="b" x="140" y="180" width="120" height="30" rx="6"/><text x="200" y="200" text-anchor="middle" class="t" font-size="10.5">döngü biter</text>
+          </svg>
+          <div class="svg-cap">while [[ number -le 10 ]] do ... done — koşul yanlış olunca döngü durur</div>
+        </div>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">while-loop.sh</span></div>
+<pre>#!/bin/bash
+number=1
+while [[ $number -le 10 ]]
+do
+  echo $number
+  ((number++))
+done
+echo "Now, number is $number"</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">for</span> For Loops &amp; Select Loops <span class="title-tr">— For ve Select döngüleri</span></h3>
+        <p class="en"><span class="mono-inline">for</span> iterates over a fixed list of items. <span class="mono-inline">select</span> builds an interactive numbered menu the user can choose from.</p>
+        <p class="tr"><span class="flag">TR</span><span class="mono-inline">for</span>, sabit bir liste üzerinde döner. <span class="mono-inline">select</span> ise kullanıcının seçebileceği numaralı, interaktif bir menü oluşturur.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">for-array.sh</span></div>
+<pre>#!/bin/bash
+devops_tools=("docker" "kubernetes" "ansible" "terraform" "jenkins")
+
+for tool in ${devops_tools[@]}
+do
+   echo $tool
+done</pre></div>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">select-loop.sh</span></div>
+<pre>#!/bin/bash
+PS3="Select the operation: "
+select operation in addition subtraction exit
+do
+  case $operation in
+    addition) echo "toplama seçildi" ;;
+    subtraction) echo "çıkarma seçildi" ;;
+    exit) break ;;
+    *) echo "Wrong choice..." ;;
+  esac
+done</pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">break</span> Break &amp; Continue <span class="title-tr">— Break ve Continue</span></h3>
+        <table class="tbl">
+          <tr><th>Komut</th><th>Ne yapar</th></tr>
+          <tr><td><code>break</code></td><td>Döngünün TAMAMINI hemen sonlandırır</td></tr>
+          <tr><td><code>continue</code></td><td>Sadece o anki tekrarı atlar, döngü devam eder</td></tr>
+        </table>
+        <div class="tip"><b>⚠️ Dikkat:</b> Koşulu hiç <span class="mono-inline">false</span> olmayan bir döngü sonsuz döngüdür (infinite loop) — <span class="mono-inline">Ctrl+C</span> ile durdurabilirsin. <span class="mono-inline">break</span>/<span class="mono-inline">continue</span> genelde böyle döngüleri kontrollü hale getirmek için kullanılır.</div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">func</span> Functions <span class="title-tr">— Fonksiyonlar</span></h3>
+        <p class="en">A function is reusable code that only runs when called. Arguments are passed the same way as script arguments (<span class="mono-inline">$1</span>, <span class="mono-inline">$2</span>...). Bash functions don't "return" a value like other languages — <span class="mono-inline">return</span> just sets an exit status (0-255), captured in <span class="mono-inline">$?</span>.</p>
+        <p class="tr"><span class="flag">TR</span>Fonksiyon, sadece çağrıldığında çalışan, tekrar kullanılabilir koddur. Argümanlar script argümanlarıyla aynı şekilde geçilir (<span class="mono-inline">$1</span>, <span class="mono-inline">$2</span>...). Bash fonksiyonları diğer dillerdeki gibi bir "değer döndürmez" — <span class="mono-inline">return</span> sadece bir çıkış durumu (0-255) belirler, bunu <span class="mono-inline">$?</span> ile okursun.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">functions.sh</span></div>
+<pre>#!/bin/bash
+Welcome () {
+    echo "Welcome to Linux Lessons $1 $2 $3"
+    return 3
+}
+
+Welcome Joe Matt Timothy
+echo $?    <span class="c"># → 3 (return ile belirlenen çıkış kodu)</span></pre></div>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">scope</span> Variable Scope: local <span class="title-tr">— Değişken kapsamı</span></h3>
+        <p class="en">By default, ALL Bash variables are global — even ones declared inside a function. The <span class="mono-inline">local</span> keyword restricts a variable to only exist inside that function.</p>
+        <p class="tr"><span class="flag">TR</span>Varsayılan olarak Bash'te TÜM değişkenler globaldir — bir fonksiyonun içinde tanımlansa bile. <span class="mono-inline">local</span> anahtar kelimesi, bir değişkenin sadece o fonksiyonun içinde var olmasını sağlar.</p>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">variables-scope.sh</span></div>
+<pre>#!/bin/bash
+var1='global 1'
+var2='global 2'
+
+var_scope () {
+  local var1='function 1'   <span class="c"># sadece fonksiyon içinde geçerli</span>
+  var2='function 2'         <span class="c"># local değil → GLOBAL var2'yi değiştirir!</span>
+}
+
+var_scope
+echo $var1   <span class="c"># → global 1 (değişmedi, local korudu)</span>
+echo $var2   <span class="c"># → function 2 (kalıcı olarak değişti!)</span></pre></div>
+        <div class="tip"><b>⚠️ Dikkat:</b> Fonksiyon içinde <span class="mono-inline">local</span> demeyi unutursan, o değişken global değişkeni kalıcı olarak değiştirir — bu en sık yapılan script hatalarından biridir.</div>
+      </div>
+    </section>
+
+    <!-- APPENDIX -->
+    <section class="panel" id="sec-app">
+      <div class="eyebrow">$ cat appendix/crontab.md</div>
+      <h1 class="h-en">Appendix: Crontab Format</h1>
+      <p class="h-tr">Ek: Crontab Zamanlama Formatı</p>
+      <div class="purpose">
+        <p class="en">Purpose: schedule scripts to run automatically at fixed times using cron — essential for DevOps automation (backups, log rotation, health checks).</p>
+        <p class="tr">Amaç: cron kullanarak scriptlerin belirli zamanlarda otomatik çalışmasını sağlamak — DevOps otomasyonunda (yedekleme, log döndürme, sağlık kontrolleri) temel bir araç.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Notlarım — Crontab</summary>
+        <textarea placeholder="Bu bölümle ilgili notların... buraya yaz." data-note="app"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">cron</span> The 5-Star Format <span class="title-tr">— 5 yıldızlı format</span></h3>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 560 190" xmlns="http://www.w3.org/2000/svg">
+            <style>.b{fill:#161b10;stroke:#333a24;} .t{font-family:'JetBrains Mono',monospace;font-size:16px;fill:#e3a94a;font-weight:700;} .lbl{font-family:Inter,sans-serif;font-size:10.5px;fill:#9a9682;text-anchor:middle;} .ln{stroke:#333a24;}</style>
+            <rect class="b" x="10" y="10" width="90" height="40" rx="6"/><text x="55" y="36" text-anchor="middle" class="t">*</text>
+            <rect class="b" x="110" y="10" width="90" height="40" rx="6"/><text x="155" y="36" text-anchor="middle" class="t">*</text>
+            <rect class="b" x="210" y="10" width="90" height="40" rx="6"/><text x="255" y="36" text-anchor="middle" class="t">*</text>
+            <rect class="b" x="310" y="10" width="90" height="40" rx="6"/><text x="355" y="36" text-anchor="middle" class="t">*</text>
+            <rect class="b" x="410" y="10" width="90" height="40" rx="6"/><text x="455" y="36" text-anchor="middle" class="t">*</text>
+            <rect class="b" x="510" y="10" width="40" height="40" rx="6" stroke="#5fb8a6"/><text x="530" y="36" text-anchor="middle" class="t" font-size="11" fill="#5fb8a6">cmd</text>
+
+            <line class="ln" x1="55" y1="50" x2="55" y2="75"/><text x="55" y="90" class="lbl">Dakika</text><text x="55" y="103" class="lbl">0-59</text>
+            <line class="ln" x1="155" y1="50" x2="155" y2="75"/><text x="155" y="90" class="lbl">Saat</text><text x="155" y="103" class="lbl">0-23</text>
+            <line class="ln" x1="255" y1="50" x2="255" y2="75"/><text x="255" y="90" class="lbl">Ayın Günü</text><text x="255" y="103" class="lbl">1-31</text>
+            <line class="ln" x1="355" y1="50" x2="355" y2="75"/><text x="355" y="90" class="lbl">Ay</text><text x="355" y="103" class="lbl">1-12</text>
+            <line class="ln" x1="455" y1="50" x2="455" y2="75"/><text x="455" y="90" class="lbl">Haftanın Günü</text><text x="455" y="103" class="lbl">0-6 (0=Pazar)</text>
+
+            <text x="280" y="140" text-anchor="middle" class="lbl" font-family="'JetBrains Mono',monospace" fill="#eae6d8" font-size="13">0 13 * * * date &gt;&gt; /home/ec2-user/date.log</text>
+            <text x="280" y="160" text-anchor="middle" class="lbl">→ her gün saat 13:00'te tarihi date.log'a yaz</text>
+          </svg>
+          <div class="svg-cap">dakika · saat · ayın günü · ay · haftanın günü · komut</div>
+        </div>
+        <table class="tbl">
+          <tr><th>Sembol</th><th>Anlamı</th></tr>
+          <tr><td><code>*</code></td><td>Her değer (any/all)</td></tr>
+          <tr><td><code>,</code></td><td>Birden çok değer listesi (örn. <code>1,15</code>)</td></tr>
+          <tr><td><code>-</code></td><td>Aralık (örn. <code>1-5</code>)</td></tr>
+          <tr><td><code>/</code></td><td>Adım değeri (örn. <code>*/3</code> = her 3 birimde bir)</td></tr>
+        </table>
+        <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="badge">TERMİNALDE ÇALIŞTIR</span></div>
+<pre>crontab -e     <span class="c"># kendi crontab dosyanı düzenle</span>
+crontab -l     <span class="c"># mevcut cron görevlerini listele</span>
+
+<span class="c"># örnek görevler:</span>
+0 3 * * sun sudo yum update -y   <span class="c"># her Pazar saat 3'te sistemi güncelle</span>
+0 1 * * * date &gt;&gt; ~/date.log    <span class="c"># her gün saat 1'de tarihi kaydet</span></pre></div>
+        <div class="tip"><b>💡 İpucu:</b> Karmaşık cron ifadelerini elle hesaplamak yerine <a href="https://crontab.guru/" style="color:#5fb8a6" target="_blank">crontab.guru</a> sitesini kullan — yazdığın ifadeyi anında İngilizce olarak açıklar.</div>
+      </div>
+    </section>
+
+    <!-- EXERCISES -->
+    <section class="panel" id="sec-ex">
+      <div class="eyebrow">$ ./test-yourself.sh</div>
+      <h1 class="h-en">Exercise Checklist</h1>
+      <p class="h-tr">Alıştırma Kontrol Listesi — hepsini terminalde gerçekten dene</p>
+      <div class="purpose">
+        <p class="en">Tick these off as you complete them for real, in a terminal. They come directly from your bootcamp materials, part by part. This box only tracks progress in this browser tab — it resets on reload.</p>
+        <p class="tr">Bunları gerçekten terminalde yaparak işaretle. Bootcamp materyallerinden bölüm bölüm derlendi. Bu kutu ilerlemeyi sadece bu sekmede takip eder — sayfayı yenilersen sıfırlanır, o yüzden bir oturuşta bitirmeye çalış ya da kendi notlarını da tut.</p>
+      </div>
+
+      <details class="notebox">
+        <summary>✎ Genel notlar / takıldığım yerler</summary>
+        <textarea placeholder="Hangi alıştırmada takıldın, hangi bölümü tekrar etmen lazım... buraya yaz." data-note="ex"></textarea>
+      </details>
+
+      <div class="topic">
+        <h3><span class="tag">03</span> Users &amp; Groups <span class="title-tr">— Kullanıcı &amp; Grup</span></h3>
+        <ul class="exlist">
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Create user "devops", set password, add description "the best cloud engineer", switch to it, then delete with home dir</span><span class="exsub">devops kullanıcısı oluştur, şifre ver, açıklama ekle, kullanıcıya geç, sonra ev diziniyle sil</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Create groups "cloud" and "aws", add devops to both, then remove from one and rename the other</span><span class="exsub">"cloud" ve "aws" gruplarını oluştur, devops'u ikisine de ekle, birinden çıkar, diğerinin adını değiştir</span></span></li>
+        </ul>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">04</span> Package Managers <span class="title-tr">— Paket Yöneticileri</span></h3>
+        <ul class="exlist">
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Update all packages, then install/remove httpd without confirmation prompts</span><span class="exsub">Tüm paketleri güncelle, sonra httpd'yi onaysız kur/kaldır</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Uninstall git with dependencies, find and install a previous version, then update to latest</span><span class="exsub">git'i bağımlılıklarıyla kaldır, önceki bir sürümü bul ve kur, sonra en güncel sürüme güncelle</span></span></li>
+        </ul>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">05</span> Filters &amp; Control Operators <span class="title-tr">— Filtreler</span></h3>
+        <ul class="exlist">
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Create countries.csv → cut the Continent column → remove header → sort → dedupe → save to continents.txt</span><span class="exsub">countries.csv oluştur → Continent sütununu kes → başlığı çıkar → sırala → tekrarları kaldır → continents.txt'e kaydet</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Search for "linuxway.doc"; print its content if found, else print "Too early!"; create it and repeat</span><span class="exsub">"linuxway.doc" ara; varsa içeriğini yazdır, yoksa "Too early!" yaz; dosyayı oluşturup tekrarla</span></span></li>
+        </ul>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">06</span> Shell Scripting <span class="title-tr">— Script Yazımı</span></h3>
+        <ul class="exlist">
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Write "my-first-script.sh" that prints "This is my first script.", make it executable, run it</span><span class="exsub">"This is my first script." yazdıran my-first-script.sh yaz, çalıştırılabilir yap, çalıştır</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Add your scripts directory to PATH so you never need "./" again</span><span class="exsub">Scriptlerinin klasörünü PATH'e ekle, bir daha "./" yazmana gerek kalmasın</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">calculate.sh: base_value=5, add user input, print total</span><span class="exsub">calculate.sh: base_value=5, kullanıcı girdisini ekle, toplamı yazdır</span></span></li>
+        </ul>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">07</span> Conditional Statements <span class="title-tr">— Koşullu İfadeler</span></h3>
+        <ul class="exlist">
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Ask name, age, average life expectancy → print "Student"/"Worker"/"Retired"/"Already died" logic with years-remaining math</span><span class="exsub">İsim, yaş, ortalama yaşam süresi sor → "Öğrenci"/"Çalışan"/"Emekli"/"Zaten ölmüş" mantığıyla kalan yıl hesabı yap</span></span></li>
+        </ul>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">08</span> File Permissions <span class="title-tr">— Dosya İzinleri</span></h3>
+        <ul class="exlist">
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Lab 1A: set a.txt=rw-r-----, b.txt=rwxr-xr--, c.txt=rw-rw-r-- with chmod, verify with ls -l</span><span class="exsub">chmod ile a.txt/b.txt/c.txt için farklı izin kombinasyonları kur, ls -l ile doğrula</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Lab 1C: create secret.txt, chmod 600, try reading as another user, then chmod 700 and try running it</span><span class="exsub">secret.txt oluştur, 600 yap, başka kullanıcıyla okumayı dene, sonra 700 yapıp çalıştırmayı dene</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Lab 1D: compare cp vs cp -p permission preservation</span><span class="exsub">cp ile cp -p arasındaki izin koruma farkını karşılaştır</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Lab 1E: sudo chown user1:user2 a file, verify with ls -l</span><span class="exsub">Bir dosyayı sudo chown user1:user2 ile değiştir, ls -l ile doğrula</span></span></li>
+        </ul>
+      </div>
+
+      <div class="topic">
+        <h3><span class="tag">09</span> Loops &amp; Functions <span class="title-tr">— Döngüler &amp; Fonksiyonlar</span></h3>
+        <ul class="exlist">
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Sum numbers 1 to 100 using a loop, print result</span><span class="exsub">1'den 100'e kadar sayıları bir döngüyle topla, sonucu yazdır</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Ask for multiple names on one line, print a "Hello" line for each</span><span class="exsub">Tek satırda birden fazla isim al, her biri için ayrı "Hello" satırı yazdır</span></span></li>
+          <li onclick="toggleDone(this)"><span class="chk">✓</span><span><span class="extxt">Write print_age(birth_year) function; call print_age 2024</span><span class="exsub">print_age(birth_year) fonksiyonu yaz; print_age 2024 ile çağır</span></span></li>
+        </ul>
+      </div>
+
+      <footer class="foot">./linux-devops-workbook.html — Enes için Clarusway AWS + DevOps Bootcamp materyallerinden derlendi.</footer>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function(){
+  var navitems = document.querySelectorAll('.navitem');
+  var panels = document.querySelectorAll('.panel');
+  var TOTAL = document.querySelectorAll('.navgroup-label ~ .navitem').length || navitems.length;
+
+  function show(id){
+    panels.forEach(function(p){ p.classList.toggle('active', p.id === id); });
+    navitems.forEach(function(n){ n.classList.toggle('active', n.dataset.target === id); });
+    document.getElementById('content').scrollTo({top:0, behavior:'instant'});
+    window.scrollTo({top:0, behavior:'instant'});
+  }
+
+  navitems.forEach(function(n){
+    n.addEventListener('click', function(){
+      show(n.dataset.target);
+      if(!n.classList.contains('done')){
+        n.classList.add('done');
+        updateProgress();
+      }
+    });
+  });
+
+  function updateProgress(){
+    var done = document.querySelectorAll('.navitem.done').length;
+    var total = navitems.length;
+    var pct = Math.round((done/total)*100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = done + ' / ' + total + ' bölüm tamamlandı';
+  }
+
+  window.toggleDone = function(li){
+    li.classList.toggle('done');
+  };
+
+  updateProgress();
+})();
+
+function toggleTheme(){
+  var isLight = document.body.classList.toggle('theme-light');
+  document.getElementById('themeIcon').textContent = isLight ? '🌙' : '☀️';
+  document.getElementById('themeLabel').textContent = isLight ? 'Koyu temaya geç' : 'Açık temaya geç';
+}
+
+function downloadNotes(){
+  var areas = document.querySelectorAll('.notebox textarea');
+  var parts = [];
+  areas.forEach(function(t){
+    var section = t.closest('.panel');
+    var titleEl = section ? section.querySelector('.h-en') : null;
+    var title = titleEl ? titleEl.textContent : (t.dataset.note || 'Not');
+    if(t.value.trim().length){
+      parts.push('=== ' + title + ' ===\n' + t.value.trim() + '\n');
+    }
+  });
+  if(parts.length === 0){
+    alert('Henüz hiçbir bölüme not yazmadın — bir şeyler yazdıktan sonra tekrar dene.');
+    return;
+  }
+  var blob = new Blob([parts.join('\n')], {type:'text/plain'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'linux-devops-notlarim.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(err){
+      console.log('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
