@@ -35,7 +35,7 @@ En kolay yol: **tarayıcıdan sürükle-bırak**.
 3. "Branch" kısmından **main** ve **/ (root)** seç, **Save** de.
 4. Birkaç dakika bekle — sayfa şu adreste yayınlanacak:
    ```
-   https://<kullanici-adin>.github.io/linux-devops-workbook/
+   https://<EnesCetin96>.github.io/linux-devops-workbook/
    ```
 
 ## Adım 4 — iPad'de "uygulama" gibi kur
