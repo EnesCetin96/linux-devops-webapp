@@ -1,50 +1,48 @@
-# Linux & DevOps Çalışma Kitabı — GitHub Pages Kurulumu
+# 🐧 Linux & DevOps Workbook
 
-Bu klasördeki dosyalar artık bir "web app" (PWA — Progressive Web App). Yani:
-- GitHub'a yükleyip **ücretsiz bir link** üzerinden yayınlayabilirsin.
-- iPad'de Safari'den açıp **"Ana Ekrana Ekle"** dersen, gerçek bir uygulama gibi ikon olarak durur, tam ekran açılır, tarayıcı çubuğu görünmez.
-- Bir kere açtıktan sonra **internet olmadan da** çalışır (service worker sayesinde dosyalar cihazına önbelleğe alınır).
+An interactive, bilingual (English + Turkish) Linux/DevOps study guide, compiled from Clarusway AWS + DevOps Bootcamp material.
 
-## Klasördeki dosyalar
+**🔗 Live site:** **[enescetin96.github.io/linux-devops-webapp](https://enescetin96.github.io/linux-devops-webapp/)**
+
+---
+
+## Overview
+
+A single-page interactive workbook covering:
+- 11 sections — Managing Files, Environment Variables, Users & Groups, Package Managers, Filters & Control Operators, Shell Scripting, Conditional Statements, File Permissions, Loops & Functions, Crontab, and an Exercise Checklist
+- Every topic explained in English, with a plain-language Turkish explanation alongside it
+- Terminal command examples with expected output, plus diagrams for key concepts
+- A personal notes box ("✎ My Notes") under each section
+- Built as a **PWA** (Progressive Web App) — installable to a phone/tablet home screen and fully usable offline once loaded
+
+## Install on iPad / iPhone
+
+1. Open the live link in Safari: **[enescetin96.github.io/linux-devops-webapp](https://enescetin96.github.io/linux-devops-webapp/)**
+2. Tap the **Share** icon
+3. Select **"Add to Home Screen"**, then tap **Add**
+4. Launch it from the home screen icon — opens full-screen, no browser bar
+
+## Updating the content
+
+Edit `index.html` in this repo and commit — GitHub Pages redeploys automatically within a couple of minutes.
+
+## Repository structure
+
 ```
-index.html              ← ana sayfa (çalışma kitabının kendisi)
-manifest.json           ← uygulama adı, ikon, renk ayarları
-sw.js                   ← çevrimdışı çalışmayı sağlayan "service worker"
-icons/icon-192.png      ← uygulama ikonu (küçük)
-icons/icon-512.png      ← uygulama ikonu (büyük)
-icons/apple-touch-icon.png ← iOS ana ekran ikonu
+index.html                   ← the workbook itself
+manifest.json                ← PWA name, icons, theme colors
+sw.js                        ← service worker (enables offline use)
+icons/icon-192.png           ← app icon (small)
+icons/icon-512.png           ← app icon (large)
+icons/apple-touch-icon.png   ← iOS home screen icon
 ```
 
-## Adım 1 — GitHub'da repo oluştur
-1. github.com'da oturum aç, sağ üstten **"New repository"**.
-2. Bir isim ver, örn. `linux-devops-workbook`.
-3. **Public** seç (GitHub Pages'in ücretsiz sürümü sadece public repolarda çalışır).
-4. "Create repository" de.
+## Notes
 
-## Adım 2 — Dosyaları yükle
-En kolay yol: **tarayıcıdan sürükle-bırak**.
-1. Az önce oluşturduğun repo sayfasında **"uploading an existing file"** linkine tıkla.
-2. Bu klasördeki TÜM dosyaları (index.html, manifest.json, sw.js, icons/ klasörü dahil) sürükleyip bırak.
-3. Alt kısımda "Commit changes" de.
+- The "My Notes" boxes persist only for the current browser tab/session — use the **"Download my notes"** button to save them permanently before closing.
+- Free and open — no App Store account or Apple Developer membership required.
 
-*(Eğer terminalden yapmak istersen: `git init`, `git add .`, `git commit -m "ilk yükleme"`, `git remote add origin <repo-url>`, `git push -u origin main`)*
+---
 
-## Adım 3 — GitHub Pages'i aç
-1. Repo sayfasında **Settings** sekmesine git.
-2. Sol menüden **Pages**'e tıkla.
-3. "Branch" kısmından **main** ve **/ (root)** seç, **Save** de.
-4. Birkaç dakika bekle — sayfa şu adreste yayınlanacak:
-   ```
-   https://<EnesCetin96>.github.io/linux-devops-workbook/
-   ```
+*Built with [Claude](https://claude.com).*
 
-## Adım 4 — iPad'de "uygulama" gibi kur
-1. iPad'de Safari'yi aç, yukarıdaki linke git.
-2. Alt/üstteki **paylaş ikonuna** (kare + ok) dokun.
-3. **"Ana Ekrana Ekle" (Add to Home Screen)** seç.
-4. Artık ana ekranında bir ikon var — dokunduğunda tarayıcı çubuğu olmadan, tam ekran, gerçek bir uygulama gibi açılır.
-
-## Notlar
-- İçeriği güncellemek istersen, sadece `index.html` dosyasını GitHub'da değiştirip commit etmen yeterli — Pages otomatik günceller.
-- Notlar (✎ Notlarım kutuları) hâlâ sadece o oturumda tutuluyor, kalıcı değil — "Notlarımı indir" butonunu kullanmaya devam et.
-- Bu tamamen ücretsizdir, App Store'a yüklemene ya da Apple Developer hesabına gerek yoktur.
